@@ -13,9 +13,9 @@ Rhino のビューの表示モードに **FormShot** を追加します。レン
 | 部分 | 確認内容 |
 |---|---|
 | 通信・差分同期・カメラ変換 (`src/Core`) | Linux 上で FormShot 0.37.0 の実サービス (CPU) に対してテスト済み |
-| Rhino 側 (`src/Rhino`) | **未ビルド・未実行**。型検査は自作のスタブに対してのみ |
+| Rhino 側 (`src/Rhino`) | GitHub Actions (Windows) で RhinoCommon 8.38 に対してビルド確認。**Rhino 上では未実行** |
 
-初回は Rhino API の違いによるビルドエラーが出る可能性があります。
+Rhino 上で動かすと、表示や動作の不具合が見つかる可能性があります。
 
 ## 準備
 
@@ -37,7 +37,7 @@ Rhino が .NET Framework モード (`SetDotNetRuntime` で NETFramework) の場�
 
 ## VSCode で開発する
 
-必要なもの: Windows、Rhino 8、.NET SDK 8 以降、VSCode の C# Dev Kit 拡張(このフォルダを開くと推奨として表示されます)。
+必要なもの: Windows、Rhino 8.38 以降(参照する RhinoCommon の版。下げる場合は csproj を変更)、.NET SDK 8 以降、VSCode の C# Dev Kit 拡張(このフォルダを開くと推奨として表示されます)。
 
 - ビルド: `Ctrl+Shift+B`
 - デバッグ: 「実行とデバッグ」で **Rhino 8 (plug-in debug)** を選び `F5`。
