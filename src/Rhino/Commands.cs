@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
 using SakiViewShot.Core;
 using Rhino;
 using Rhino.Commands;
@@ -73,6 +76,57 @@ namespace SakiViewShot
         protected override Result RunCommand(RhinoDoc doc, RunMode mode)
         {
             RhinoApp.WriteLine("SakiViewShot: " + FormShotBackend.OpenApp(SakiViewShotPlugIn.Options.BackendPath));
+            return Result.Success;
+        }
+    }
+
+    /// <summary>Rhino の背景・環境・地面・太陽・ライトを FormShot に送る。</summary>
+    public sealed class SakiViewShotEnvironmentCommand : Command
+    {
+        public override string EnglishName => "SVSEnvironment";
+
+        protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+        {
+            var get = new GetOption();
+            get.SetCommandPrompt("Rhino の環境を送る。Enter で送信");
+            get.AcceptNothing(true);
+            var studio = get.AddOption("Studio");
+            var result = get.Get();
+            if (get.CommandResult() != Result.Success) return get.CommandResult();
+
+            if (result == GetResult.Option && get.OptionIndex() == studio)
+            {
+                SakiViewShotPlugIn.Options.Environment = EnvironmentSpec.Studio;
+                RhinoApp.WriteLine("SakiViewShot: FormShot の標準スタジオに戻します");
+                return Result.Success;
+            }
+
+            var report = new List<string>();
+            SakiViewShotPlugIn.Options.Environment =
+                EnvironmentExtractor.Extract(doc, doc.Views.ActiveView?.ActiveViewport, report);
+            foreach (var line in report) RhinoApp.WriteLine("SakiViewShot: " + line);
+            return Result.Success;
+        }
+    }
+
+    /// <summary>FormShot のプリセットを、オブジェクトにドロップできる Rhino のマテリアルファイルにする。</summary>
+    public sealed class SakiViewShotMaterialsCommand : Command
+    {
+        public override string EnglishName => "SVSMaterials";
+
+        protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+        {
+            var library = PresetLibrary.FolderFor(SakiViewShotPlugIn.Options.BackendPath);
+            if (library == null || !Directory.Exists(library))
+            {
+                RhinoApp.WriteLine("SakiViewShot: プリセットが見つかりません。SVSOption の BackendPath を指定してください");
+                return Result.Failure;
+            }
+
+            var root = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "SakiViewShot Materials");
+            var count = PresetLibrary.Export(library, root);
+            RhinoApp.WriteLine($"SakiViewShot: {count} 個のマテリアルを作りました: {root}");
             return Result.Success;
         }
     }

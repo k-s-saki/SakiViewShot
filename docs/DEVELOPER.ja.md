@@ -29,6 +29,7 @@ RhinoCommon は NuGet から取得します。より古い Rhino に対応させ
 | `RenderSession` | ワーカースレッドで通信します。呼び出し側をブロックしません |
 | `SyncPlanner` | 前回との差分から `link.sync` を組み立てます |
 | `FormShotClient` | scripting channel(ローカル TCP + 改行区切り JSON)のクライアント |
+| `PresetLibrary` | FormShot のプリセットを読み、Rhino の `.rmtl` を書き出します。メモ欄の `formshot:<ID>` で `link.sync` の `preset` を指定します |
 | `FormShotBackend` | 画面なしのエンジンの起動と、アプリへの切り替え |
 
 ## 3. ビルド
@@ -98,7 +99,7 @@ FormShot 本体は改造しません。
 1. `src/Rhino/SakiViewShot.csproj` の `Version` と、ユーザーズガイドの版を更新します。
 2. push すると、GitHub Actions (`.github/workflows/build.yml`) が Windows でビルドし、
    Release の出力を `SakiViewShot` という artifact にします。
-3. `v0.1.0` の形のタグをプッシュすると、GitHub Actions が配布用の zip(プラグインとユーザーズガイド)を付けたリリースを作ります。
+3. `v0.1.0` の形のタグをプッシュすると、GitHub Actions が配布用の zip(プラグイン、かんたんガイド、ユーザーズガイド、ライセンス)を付けたリリースを作ります。
 
    ```
    git tag v0.1.0

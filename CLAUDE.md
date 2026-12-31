@@ -12,7 +12,7 @@ Rhino 8 のビュー表示モード「SakiViewShot」を追加するプラグイ
 ## 現状 (2026-12-31)
 - GitHub Actions (Windows) のビルドはエラー 0、警告 0
 - Core は Linux 上の FormShot 0.37.0 (CPU) で E2E テスト済み。RhinoCommon の版を上げる前後で Core のコードは同じ
-- Rhino 8.38 (.NET 10.0.16) で読み込み確認済み。`launch.json` と同じ引数と `RHINO_PACKAGE_DIRS` で起動し、表示モード SakiViewShot と 2 コマンド(現在は 3 コマンド)が登録される。FormShot 未起動時は HUD とコマンド欄に理由が出る。F5 操作そのものは未確認
+- Rhino 8.38 (.NET 10.0.16) で読み込み確認済み。`launch.json` と同じ引数と `RHINO_PACKAGE_DIRS` で起動し、表示モード SakiViewShot と 2 コマンド(現在は 3 コマンド)が登録される。FormShot 未起動時は HUD とコマンド欄に理由が出る。F5 起動は下記のとおり確認済み
 - 2026-12-31: FormShot 0.37.0 の Windows portable 版 (CPU) で、Rhino の F5 起動、画像の表示、視点操作を確認。scripting channel は使える
 - `ground.set` の引数は `{"values": {...}}`(修正済み)。引数の形式は起動中の FormShot の `catalogue` op で確認できる
 - `Output` は Linear が正しい(sRGB はガンマが二重になる)。既定値を Linear にした
@@ -22,18 +22,24 @@ Rhino 8 のビュー表示モード「SakiViewShot」を追加するプラグイ
 - 0.37.0 portable は `formshot-engine-backend.exe` だけで動く(画面なし)。環境変数 `FORMSHOT_PARENT_PID` に起動中のプロセスの PID を指定する(そのプロセスが終わるとバックエンドも終了)。指定しないと `FormShot.exe` を起動して終了する(`--help` でも同じ)。非公開の仕組み。この状態では 1083x609 への描画し直しは起きなかった(割り込み元は FormShot アプリ)
 - 自動起動 (`src/Core/FormShotBackend.cs`): `SVSOption` の `AutoStart` / `BackendPath`、アプリへの切り替えは `SVSOpenApp`。同時起動、起動失敗、アプリ起動中、Rhino 終了時の動作を確認した。画面なしのエンジンが動いている間は FormShot アプリを直接起動するとエラーになる
 - Claude から確認する方法: `RHINO_PACKAGE_DIRS` を指定して Rhino を `/runscript="-_RunPythonScript x.py"` で起動し、Idle イベントで操作する。py は `# -*- coding: utf-8 -*-` が必要。PBR マテリアルは `RenderContentType.NewContentFromTypeId` で作る(`CreateBasicMaterial` は PBR が失われる)
+- FormShot のプリセット (`SVSMaterials`、`src/Core/PresetLibrary.cs`): `.rmtl` を直接書き出し、メモ欄の `formshot:<ID>` を `link.sync` の `preset` にする。Rhino の `SaveToFile` はサムネイル描画で 1 個約 1 秒かかるので使わない。2026-12-31 に Rhino で 325 個の読み込みと、塗装・金属の球の描画を確認した。ドラッグ&ドロップ操作は未確認
+- 2026-12-31: フォルダー名を SakiViewShot に変えた後、Rhino 8.38 で確認: ビルド警告 0、E2E 6/6、描画、4 コマンドの登録、プリセット材質の適用(スクリプト)、ブロック、単位変更(mm→m)、Perspective と Front の切り替え。`RHINO_PACKAGE_DIRS` で登録された開発ビルドは、通常起動では読み込まれない(開発者ガイド記載の動作)
+- 背景と照明 (`SVSEnvironment`、`src/Core/EnvironmentSpec.cs`、`src/Rhino/EnvironmentExtractor.cs`): 2026-12-31 に Rhino の Rendered と並べて確認(単色、グラデーション、壁紙、360° 環境の 4 方向、太陽、矩形・平行・点・スポットのライト)。ライトの係数は画像を見て決めた値
+- FormShot は PNG / JPEG の環境画像をエラーなしで受け付けるが描画に使わないので `.hdr` に変換する。Rhino は環境画像を左右反転して映すので、反転して 90 度回す。`.exr` は未対応
+- Rhino での撮影: `ViewCapture` は表示モードを切り替えた直後だと前のモードの画像になる(次のタイマーで撮る)。Rendered は `view.CaptureToBitmap(size, mode)` で撮る。SakiViewShot はこの方法では描画されない
+
 
 ## 次にやること
-1. FormShot を用意して起動し、`%USERPROFILE%\.formshot\scripting.json` ができるか確認する
-2. ビューに画像が出るか、視点操作後に切り替わるか
-3. ガンマの確認(`SVSOption` の `Output`: sRGB / Linear)
-4. `ViewCaptureToFile`、2 ビュー切り替え、単位の違うモデル、ブロックの確認
+1. v0.1.1 の zip を、開発環境でない Rhino に導入して確認する(`.rhp` のドラッグ&ドロップでのインストール、かんたんガイドの手順)
+2. マテリアル(`.rmtl`)をオブジェクトへドラッグ&ドロップする操作を確認する(手操作)。ライブラリパネルからの利用とサムネイルも
+3. `SVSEnvironment` の未確認項目: 透明背景、地面の Off と高さ、写真や HDR の環境画像
+4. (保留) FormShot の MCP / スキルとの併用調査。前回は結論を出す前に中断(記録は `~/.claude/projects/f--GitHub-RhinoFormShot/`)
 
 ## 設計上の注意
 - FormShot は Y アップ・メートル。`(x, y, z) → (x, z, -y)`
 - FormShot のドキュメントとレンダラーは 1 つなので、描画できるビューは 1 つ
 - FormShot はパーツに最初に割り当てたマテリアルを保持するため、同期キーにマテリアル ID を含めている
 - FormShot で New するとカメラも初期化されるので、再送信時にカメラも送り直す
-- 未対応: テクスチャ、Rhino のライトと環境、面ごとのマテリアル、クリッピング平面、表示色
+- 未対応: テクスチャ、環境の強さ、面ごとのマテリアル、クリッピング平面、表示色
 - 名称は SakiViewShot(2026-12-31 に RhinoFormShot から変更)。「FormShot」は接続先の製品を指すときだけ使う。GitHub のリポジトリも k-s-saki/SakiViewShot に変更済み
 - ライセンスは MIT、著作権者は SAKIWAI Inc.。次のリリースから zip に含める

@@ -4,7 +4,7 @@ Unofficial FormShot rendering plug-in for Rhinoceros
 
 [日本語](USER-GUIDE.ja.md) | [Developer guide](DEVELOPER.md)
 
-An unofficial plug-in that adds a **SakiViewShot** display mode to Rhino 8 viewports (version 0.1.0).
+An unofficial plug-in that adds a **SakiViewShot** display mode to Rhino 8 viewports (version 0.1.1).
 Rendering is done by [FormShot](https://github.com/nodemode-dev/formshot) running on the same PC.
 
 Messages and prompts shown by the plug-in are in **Japanese only**. This guide quotes them with translations.
@@ -60,8 +60,10 @@ On the test PC (CPU, 128 samples) it took 25–60 seconds for sizes from 800×60
 | Command | What it does |
 |---|---|
 | `SVSOption` | Settings (below). Pressing Enter applies them and reconnects |
+| `SVSEnvironment` | Sends Rhino's background, environment, ground, sun and lights to FormShot ([usage](#background-and-lighting)) |
 | `SVSResync` | Reconnects and sends the whole scene again |
 | `SVSOpenApp` | Stops the windowless engine and opens the FormShot app |
+| `SVSMaterials` | Creates Rhino material files from FormShot's presets ([usage](#formshot-materials)) |
 
 | Setting | Default | Description |
 |---|---|---|
@@ -110,18 +112,53 @@ Objects deleted in Rhino become hidden in FormShot.
 - Other materials: diffuse color, gloss (converted to roughness) and transparency (above 0.5 is glass).
 - Each object has one material.
 
+### FormShot materials
+
+The presets bundled with FormShot (metals, paints, glass, fabrics and more) can be assigned to Rhino objects.
+
+1. Set `BackendPath` in `SVSOption`.
+2. Run `SVSMaterials`. It creates `Documents\SakiViewShot Materials\<category>\<name>.rmtl` (325 files with 0.37.0).
+3. Drag an `.rmtl` file from Explorer onto an object in Rhino.
+   You can also add that folder to Rhino's Libraries panel and drag from there.
+
+- Rendering uses the preset inside FormShot. Patterns such as paint flakes appear only in the FormShot image.
+- Rhino's shaded display and previews are only an approximation based on color, roughness and so on.
+- Changing the color or other values of these materials in Rhino does not affect the FormShot image. To tune a material yourself, create a new physically based material in Rhino.
+- A preset is recognised by `formshot:<ID>` in the material's notes. Removing the note turns it into an ordinary material.
+- Running `SVSMaterials` again overwrites files with the same name.
+- If FormShot does not have a preset (a different version, for example), a warning is shown and the approximate values are rendered.
+
 ### Camera
 
 Perspective, parallel and two-point perspective are supported.
 
 ### Not supported
 
-Textures; Rhino lights, environment and ground plane; per-face materials; clipping planes; object display colors; depth of field.
-Lighting and background are FormShot's default studio.
+Textures; per-face materials; clipping planes; object display colors; depth of field.
+
+### Background and lighting
+
+By default you get FormShot's studio. Run `SVSEnvironment` and press Enter to send Rhino's current settings.
+**Run it again after changing them in Rhino.** The `Studio` option restores the default studio.
+
+| Rhino setting | In FormShot |
+|---|---|
+| Background: solid color, gradient | Background of the same colors |
+| Background: wallpaper | The active view's wallpaper becomes the backplate |
+| Background: 360° environment, skylight environment | The image is used for background and lighting (direction and offset applied) |
+| Environment without an image | Default studio |
+| Sun; point, spot, rectangular and directional lights | FormShot lights. With Skylight off, the studio is dimmed |
+| Ground plane | Shadow catcher on/off and its height |
+
+The result approximates Rhino's Rendered view; it is not identical.
+
+- Environment intensity is not applied. `.exr` images will not line up. Only equirectangular projection is supported.
+- The vertical orientation of an environment image and the colors reflected on objects may differ from Rhino.
+- Sending overwrites background and lighting set in the FormShot app. What you send lasts until you close Rhino.
 
 ### Not verified
 
-Switching between two views, units other than millimetres, and the appearance of blocks and glass.
+The appearance of glass. In `SVSEnvironment`: transparent background, turning the ground off and setting its height, and photographic or HDR environment images.
 
 ## 7. Troubleshooting
 
@@ -132,6 +169,8 @@ Switching between two views, units other than millimetres, and the appearance of
 | 「FormShot を起動できません」 (cannot start FormShot) | Check the logs in `%USERPROFILE%\FormShot\Logs` and make sure no other engine is running. It retries after 30 seconds |
 | Image washed out or too dark | Switch `Output` in `SVSOption` |
 | Image is stale or does not update | Run `SVSResync` |
+| Background or light changes in Rhino don't show | Run `SVSEnvironment` again |
+| 「環境を適用できません」 (cannot apply the environment) | See the command line message and check that the background or environment image files exist |
 
 Automatic start relies on an undocumented internal setting of FormShot and may stop working with another version.
 In that case, set `AutoStart` to Off and start the FormShot app yourself before using the plug-in.

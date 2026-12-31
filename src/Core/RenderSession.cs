@@ -18,6 +18,10 @@ namespace SakiViewShot.Core
         public bool AutoStart { get; set; } = true;
         /// <summary>formshot-engine-backend.exe の場所。</summary>
         public string BackendPath { get; set; } = "";
+
+        private volatile EnvironmentSpec _environment;
+        /// <summary>SVSEnvironment で送る背景・環境など。null なら FormShot 側の設定に触れない。</summary>
+        public EnvironmentSpec Environment { get => _environment; set => _environment = value; }
     }
 
     /// <summary>
@@ -108,6 +112,7 @@ namespace SakiViewShot.Core
             // render.start に FormShot が返したサイズと、その時刻
             (int Width, int Height) size = (0, 0);
             var startedAt = DateTime.MinValue;
+            EnvironmentSpec environment = null;   // この接続で適用済みのもの
             lock (_lock) { _sizeDirty = true; _sceneDirty = _scene != null; _cameraDirty = _camera != null; }
 
             while (!_stop)
@@ -145,11 +150,24 @@ namespace SakiViewShot.Core
                         if (!(status["links"] as JsonArray).Any(l => l["group"] != null))
                         {
                             planner.Reset();
+                            environment = null;
                             lock (_lock) camera = _camera;   // 新しいドキュメントはカメラも初期値
                             resize = true;
                         }
                     }
                     Sync(client, planner, source, s.Items, protocol >= 2);
+                }
+
+                var wanted = _options.Environment;
+                if (source != null && !ReferenceEquals(wanted, environment))
+                {
+                    environment = wanted;
+                    if (wanted != null)
+                    {
+                        try { wanted.Apply(client); }
+                        catch (FormShotException e) { _onStatus("環境を適用できません: " + e.Message); }
+                        resize = true;
+                    }
                 }
 
                 if (camera != null)
@@ -215,10 +233,21 @@ namespace SakiViewShot.Core
         {
             var plan = planner.Build(source, items, clientMaterials);
             foreach (var warning in plan.Warnings) _onStatus(warning);
-            foreach (var request in plan.Requests) client.Call("link.sync", request);
+            try
+            {
+                foreach (var request in plan.Requests) client.Call("link.sync", request);
+            }
+            catch (FormShotException e) when (e.Message.Contains("material preset"))
+            {
+                // FormShot に無いプリセットがあると全体が失敗するので、プリセット指定を外して送る
+                _onStatus("プリセットを適用できません: " + e.Message);
+                var plain = items.Select(i => i with { Material = i.Material with { Preset = null } }).ToList();
+                plan = planner.Build(source, plain, clientMaterials);
+                foreach (var request in plan.Requests) client.Call("link.sync", request);
+            }
             planner.Commit(plan);
 
-            if (_options.AutoFloor && plan.Requests.Count > 0 && items.Count > 0)
+            if (_options.AutoFloor && _options.Environment?.GroundHeight == null && plan.Requests.Count > 0 && items.Count > 0)
             {
                 var floor = float.MaxValue;
                 foreach (var item in items)

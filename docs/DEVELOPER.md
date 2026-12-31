@@ -31,6 +31,7 @@ Main classes:
 | `RenderSession` | Communicates on a worker thread; never blocks the caller |
 | `SyncPlanner` | Builds `link.sync` requests from the difference to the previous state |
 | `FormShotClient` | Client for the scripting channel (local TCP, newline-delimited JSON) |
+| `PresetLibrary` | Reads FormShot's presets and writes Rhino `.rmtl` files. `formshot:<ID>` in the notes selects the `preset` of `link.sync` |
 | `FormShotBackend` | Starts the windowless engine and switches to the app |
 
 ## 3. Building
@@ -102,7 +103,7 @@ Do not modify FormShot itself.
 1. Update `Version` in `src/Rhino/SakiViewShot.csproj` and the version in the user guides.
 2. On push, GitHub Actions (`.github/workflows/build.yml`) builds on Windows and uploads the
    Release output as the `SakiViewShot` artifact.
-3. Push a tag like `v0.1.0`. GitHub Actions creates a release with a zip containing the plug-in and the user guides.
+3. Push a tag like `v0.1.0`. GitHub Actions creates a release with a zip containing the plug-in, the quick start and user guides, and the license.
 
    ```
    git tag v0.1.0

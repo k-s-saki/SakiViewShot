@@ -10,6 +10,7 @@ Adds a **SakiViewShot** display mode to Rhino 8 (Windows) viewports, rendered by
 
 | | 日本語 | English |
 |---|---|---|
+| はじめての方 / Quick start | [かんたんガイド](docs/QUICKSTART.ja.md) | [Quick start](docs/QUICKSTART.md) |
 | 使い方 / Using it | [ユーザーズガイド](docs/USER-GUIDE.ja.md) | [User guide](docs/USER-GUIDE.md) |
 | 開発 / Developing | [開発者ガイド](docs/DEVELOPER.ja.md) | [Developer guide](docs/DEVELOPER.md) |
 

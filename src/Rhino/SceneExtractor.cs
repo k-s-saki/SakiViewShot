@@ -121,6 +121,9 @@ namespace SakiViewShot
         {
             var fallback = new MaterialSpec("Rhino default", 0.8, 0.8, 0.8, 0, 0.5, 1, 0, 0, 0, false, 1.5);
             if (render == null) return fallback;
+            // SVSMaterials で作ったマテリアルは、FormShot のプリセットを使う
+            var preset = PresetLibrary.IdFromNote(render.Notes);
+            if (preset != null) return fallback with { Name = render.Name + " [" + id + "]", Preset = preset };
             var m = render.ToMaterial(RenderTexture.TextureGeneration.Skip);
             if (m == null) return fallback;
             var name = render.Name + " [" + id + "]";

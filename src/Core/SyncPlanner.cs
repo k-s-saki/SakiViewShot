@@ -108,6 +108,9 @@ namespace SakiViewShot.Core
         private static JsonObject Material(MaterialSpec m, bool protocol2)
         {
             static double Unit(double v) => double.IsNaN(v) ? 0 : Math.Round(Math.Clamp(v, 0, 1), 6);
+            // FormShot のプリセットはグラフ(フレークなど)ごと適用される。他の項目は送らない
+            if (m.Preset != null && protocol2)
+                return new JsonObject { ["name"] = m.Name, ["preset"] = m.Preset };
             var json = new JsonObject
             {
                 ["name"] = m.Name,

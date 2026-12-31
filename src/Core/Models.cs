@@ -8,7 +8,8 @@ namespace SakiViewShot.Core
         double Metallic, double Roughness, double Opacity,
         double EmissionR, double EmissionG, double EmissionB,
         bool Glass, double Ior,
-        double Coat = 0, double CoatRoughness = 0);
+        double Coat = 0, double CoatRoughness = 0,
+        string Preset = null);
 
     /// <summary>頂点はワールド座標、FormShot の座標系(メートル、Y アップ)。</summary>
     public sealed record SceneItem(
