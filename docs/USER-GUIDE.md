@@ -4,7 +4,7 @@ Unofficial FormShot rendering plug-in for Rhinoceros
 
 [日本語](USER-GUIDE.ja.md) | [Developer guide](DEVELOPER.md)
 
-An unofficial plug-in that adds a **SakiViewShot** display mode to Rhino 8 viewports (version 0.1.2).
+An unofficial plug-in that adds a **SakiViewShot** display mode to Rhino 8 viewports (version 0.1.3).
 Rendering is done by [FormShot](https://github.com/nodemode-dev/formshot) running on the same PC.
 
 Messages and prompts shown by the plug-in are in **Japanese only**. This guide quotes them with translations.
@@ -112,6 +112,8 @@ Objects deleted in Rhino become hidden in FormShot.
 - Other materials: diffuse color, gloss (converted to roughness) and transparency (above 0.5 is glass).
 - Each object has one material.
 
+- The "Emission" material type glows with its color and intensity. Textures on this type are not sent.
+
 ### Textures
 
 Textures on a material are sent to FormShot.
@@ -121,7 +123,7 @@ Textures on a material are sent to FormShot.
 | Base color (color in a basic material) | Base color |
 | Metallic, roughness, specular | Same |
 | Opacity, alpha | Opacity |
-| Emission | Emission |
+| Emission | Emission (multiplied by the emission multiplier) |
 | Clearcoat, clearcoat roughness | Same |
 | Sheen | Fuzz weight |
 | Subsurface, subsurface color | Same |

@@ -26,7 +26,9 @@ Main classes:
 | Class | Responsibility |
 |---|---|
 | `SakiViewShotDisplayMode` | `RealtimeDisplayMode` implementation; writes images into the view |
-| `SceneExtractor` | Extracts meshes and materials on the UI thread |
+| `SceneExtractor` | Extracts meshes, materials and the ground plane on the UI thread |
+| `TextureExtractor` | Turns material textures into images and UVs |
+| `EnvironmentExtractor` | Extracts background, environment image, sun and lights (`SVSEnvironment`) |
 | `DocumentWatcher` | Detects document changes |
 | `RenderSession` | Communicates on a worker thread; never blocks the caller |
 | `SyncPlanner` | Builds `link.sync` requests from the difference to the previous state |
@@ -65,7 +67,7 @@ dotnet run --project tests/E2E -- out
 ```
 
 **The document open in FormShot is replaced by a new one.** Save it first.
-The test prints `PASS` / `FAIL` for six checks and saves images to the output folder. It does not use Rhino.
+The test prints `PASS` / `FAIL` for nine checks and saves images to the output folder. It does not use Rhino.
 
 There are no automated tests for `src/Rhino`. Check in Rhino by hand, or drive it with a startup script:
 
@@ -98,7 +100,60 @@ The `catalogue` op of a running FormShot lists argument formats.
 
 Do not modify FormShot itself.
 
-## 7. Releasing
+## 7. Findings on materials, textures and environments
+
+Checked with FormShot 0.37.0 and Rhino 8.38 (2026-12-31). Check again when moving to a new version.
+
+### Sending textures
+
+- Textures go in `material.textures` of `link.sync`, with `uvs` on the mesh. v points down in `uvs`, so send `1 - v`.
+- Input names are those of `material.set_slot` (`specular_roughness`, `base_metalness`, `geometry_opacity` and so on). `roughness` and `metallic` are errors.
+- `displacement` is accepted without an error, but the image does not change.
+- Repeat, offset and rotation are baked into the UVs with `RenderTexture.LocalMappingTransform`. Box and other mappings are applied with `Mesh.SetTextureCoordinates` before the block transform.
+- In `StandardChildSlots`, `PbrBaseColor` equals `Diffuse` and `PbrOpacity` equals `Transparency`. Texture amounts are percentages.
+
+### Texture filtering
+
+- FormShot's default `trilinear` averages a pattern away when seen from a distance. After sending, the plug-in switches to `bilinear` with `material.set_slot`. `link.sync` does not accept `filter`.
+- **A material changed with `material.set_slot` or similar counts as edited by a person, and later `link.sync` calls no longer rewrite it** (even with `material_policy: client`). Restoring the original value just before sending makes it rewritable again. Always do this when changing a linked material through the scripting channel.
+
+### Emission
+
+- With both an emission color and a texture, Rhino (Cycles) replaces the color with the texture.
+- The strength is `emission-multiplier` (`intensity` for the "Emission" material). `PhysicallyBased.Emission` does not include it. To apply it to a texture, send it as the constant and set `multiply: true`.
+- A strength of 1 is `emission_luminance` 100 in FormShot.
+- Cycles does not dim emission when opacity is lowered, but FormShot's `geometry_opacity` does. For opacity 0.5 and above, the strength is divided by the opacity (below 0.5 the material is sent as glass, without compensation).
+
+### Ground plane
+
+- FormShot's floor takes no material, so a large plane is sent as one part. "Shadows only" uses `shadow_catcher` of `ground.set`.
+- A new document starts with the ground plane on, shadows only. Changes are detected with `Rhino.Render.GroundPlane.Changed`.
+
+### Environment images
+
+- PNG / JPEG are accepted without an error but not used for lighting, so they are converted to `.hdr`.
+- For HDR textures, the file name returned by `SimulateEnvironment` may be a cache file that does not exist. Use `RenderTexture.Filename`.
+- Files saved on another PC point to other image locations. Search with `Rhino.Render.Utilities.FindFile`.
+- The absolute direction of an environment image can differ from Rhino's display by up to about 0.1 turn (cause unknown).
+
+### Saving
+
+- A `.fshot` written by `file.save` embeds the textures.
+
+### How to investigate
+
+- Compare side by side with Rhino's Rendered or Raytraced view. Compare pixel values for emission and color.
+- **To check directions, use an image whose color changes continuously with azimuth.** Comparing the center of an image with one color per 90 degrees misses errors of up to 45 degrees.
+- A flat gray texture shows whether a texture replaces a color or multiplies it.
+- To isolate a cause, save with `SVSSave`, open the `.fshot` in a windowless engine, and change one condition at a time with `material.set_params` and the like.
+- A capture taken right after switching the display mode shows the previous mode. Capture on the next timer tick.
+
+### Open issues
+
+- The image can be darker and less saturated than Cycles. Light scales were chosen by eye, and the display transform is FormShot's `neutral`. `srgb` brings dark areas closer (the plug-in does not change it).
+- Textures on the "Emission" material are not sent.
+
+## 8. Releasing
 
 1. Update `Version` in `src/Rhino/SakiViewShot.csproj` and the version in the user guides.
 2. On push, GitHub Actions (`.github/workflows/build.yml`) builds on Windows and uploads the
@@ -111,6 +166,6 @@ Do not modify FormShot itself.
    ```
 
 4. Install the zip on a Rhino that is not set up for development and check it.
-   (Drag-and-drop installation has not been verified yet.)
+   (Drag-and-drop installation was verified on 2026-12-31.)
 
 The license is MIT (`LICENSE`, `CONTRIBUTING.md`). No permission has been obtained to use the "FormShot" name, so it is not used in the product name.

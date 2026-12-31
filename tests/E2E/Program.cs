@@ -85,6 +85,24 @@ var textured = red with
 session.SetScene("rhino:e2e", new[] { textured });
 Check(Next(ortho, "4b_textured") != null, "テクスチャ付きマテリアルの反映");
 
+// フィルタを切り替えた後も、Rhino 側の変更が反映されること
+string Slot()
+{
+    using var client = FormShotClient.Connect();
+    foreach (var m in client.Command("scene.summary")["materials"].AsArray())
+    {
+        if ((string)m["name"] != textured.Material.Name) continue;
+        var slots = client.Command("material.get", new() { ["key"] = (string)m["key"] })["material"]["slots"];
+        return string.Join(",", slots.AsObject().Select(s => s.Key + ":" + (string)s.Value["filter"]));
+    }
+    return "";
+}
+Check(Slot() == "emission_color:bilinear", "テクスチャのフィルタは bilinear: " + Slot());
+while (frames.TryTake(out _)) { }
+session.SetScene("rhino:e2e", new[] { textured with
+    { Material = textured.Material with { Textures = new TextureSet(new[] { new TextureSpec("base_color", texture, "srgb") }) } } });
+Check(Next(ortho, "4c_retextured") != null && Slot() == "base_color:bilinear", "テクスチャの差し替え: " + Slot());
+
 while (frames.TryTake(out _)) { }
 session.Resize(320, 240);
 Check(Next(ortho, "5_resized") != null, "ビューサイズ変更");

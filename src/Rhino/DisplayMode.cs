@@ -232,7 +232,8 @@ namespace SakiViewShot
         public override bool HudShowMaxPasses() => true;
         public override bool HudShowPasses() => true;
         public override bool HudShowCustomStatusText() => true;
-        public override string HudCustomStatusText() => IsOwner ? _status : "別のビューで使用中";
+        public override string HudCustomStatusText() =>
+            !IsOwner ? "別のビューで使用中" : _completed && _status == "レンダリング中" ? "レンダリング完了" : _status;
         public override string HudProductName() => "SakiViewShot";
         public override bool HudRendererLocked() => false;
         public override bool HudRendererPaused() => false;

@@ -38,6 +38,13 @@ namespace SakiViewShot
 
             // HDR のテクスチャはシミュレーション結果が内部キャッシュになり読めないので、元のファイルを優先する
             var file = texture?.Filename;
+            // 別の PC で保存したファイルは画像の場所が違うので、Rhino の検索に任せる
+            if (!string.IsNullOrEmpty(file) && !File.Exists(file))
+            {
+                var found = Rhino.Render.Utilities.FindFile(doc, file);
+                if (!string.IsNullOrEmpty(found) && File.Exists(found)) file = found;
+                else report.Add($"注意: 環境画像が見つかりません: {file}");
+            }
             if (string.IsNullOrEmpty(file) || !File.Exists(file)) file = lighting?.BackgroundImage?.Filename;
             if (!string.IsNullOrEmpty(file) && File.Exists(file))
             {

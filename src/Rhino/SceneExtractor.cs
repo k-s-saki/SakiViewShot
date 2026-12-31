@@ -199,16 +199,30 @@ namespace SakiViewShot
             if (m == null) return fallback;
             var name = render.Name + " [" + id + "]";
 
+            // Rhino の「発光」マテリアル。色と強さで光り、表面の反射はない
+            if (render.TypeId == ContentUuids.EmissionMaterialType)
+            {
+                var light = m.EmissionColor;
+                var strength = Number(render, "intensity", 1);
+                return new MaterialSpec(name, 0, 0, 0, 0, 1, 1,
+                    Linear(light.R / 255f) * strength, Linear(light.G / 255f) * strength,
+                    Linear(light.B / 255f) * strength, false, 1.5, EmissionStrength: strength);
+            }
+
             var pbr = m.IsPhysicallyBased ? m.PhysicallyBased : null;
             if (pbr != null)
             {
                 var c = pbr.BaseColor;
                 var e = pbr.Emission;
+                var glow = Number(render, "emission-multiplier", 1);
+                // FormShot の不透明度 (geometry_opacity) は発光も薄くする。Rhino は薄くしないので補正する。
+                // 0.5 未満はガラスになり、不透明度を送らないので補正しない
+                if (pbr.Opacity >= 0.5) glow /= Math.Min(1, pbr.Opacity);
                 return new MaterialSpec(name, Linear(c.R), Linear(c.G), Linear(c.B),
                     pbr.Metallic, pbr.Roughness, pbr.Opacity,
-                    Linear(e.R), Linear(e.G), Linear(e.B),
+                    Linear(e.R) * glow, Linear(e.G) * glow, Linear(e.B) * glow,
                     pbr.Opacity < 0.5, pbr.OpacityIOR,
-                    pbr.Clearcoat, pbr.ClearcoatRoughness);
+                    pbr.Clearcoat, pbr.ClearcoatRoughness, EmissionStrength: glow);
             }
 
             Color d = m.DiffuseColor;
@@ -218,6 +232,9 @@ namespace SakiViewShot
             return new MaterialSpec(name, Linear(d.R / 255f), Linear(d.G / 255f), Linear(d.B / 255f),
                 0, Math.Max(0.05, roughness), 1.0 - m.Transparency, 0, 0, 0, glass, m.IndexOfRefraction);
         }
+
+        private static double Number(RenderMaterial render, string name, double fallback) =>
+            render.GetParameter(name) is IConvertible value ? value.ToDouble(null) : fallback;
 
         private static double Linear(float srgb) =>
             srgb <= 0.04045f ? srgb / 12.92 : Math.Pow((srgb + 0.055) / 1.055, 2.4);

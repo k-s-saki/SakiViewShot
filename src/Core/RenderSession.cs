@@ -268,6 +268,11 @@ namespace SakiViewShot.Core
         {
             var plan = planner.Build(source, items, clientMaterials);
             foreach (var warning in plan.Warnings) _onStatus(warning);
+            var rewrites = clientMaterials && plan.Requests.Any(r =>
+                (r["upserts"] as JsonArray).Any(u => u["material"] != null));
+            var ours = items.Where(i => i.Material.Preset == null).Select(i => i.Material.Name).ToHashSet();
+            // FormShot は手を加えられたマテリアルを書き換えなくなるので、送る前にフィルタを元に戻す
+            if (rewrites) SetTextureFilter(client, ours, "bilinear", "trilinear");
             try
             {
                 foreach (var request in plan.Requests) client.Call("link.sync", request);
@@ -289,6 +294,8 @@ namespace SakiViewShot.Core
                 foreach (var request in plan.Requests) client.Call("link.sync", request);
             }
             planner.Commit(plan);
+            // 初期設定の trilinear は、離れて見るとテクスチャの模様が平均化されて消える
+            if (rewrites) SetTextureFilter(client, ours, "trilinear", "bilinear");
 
             if (autoFloor && _options.AutoFloor && plan.Requests.Count > 0 && items.Count > 0)
             {
@@ -300,6 +307,20 @@ namespace SakiViewShot.Core
                     new JsonObject { ["values"] = new JsonObject { ["height"] = (double)floor } });
             }
             _onStatus("レンダリング中");
+        }
+
+        private static void SetTextureFilter(FormShotClient client, HashSet<string> names, string from, string to)
+        {
+            foreach (var material in client.Command("scene.summary")["materials"] as JsonArray)
+            {
+                if (!names.Contains((string)material["name"])) continue;
+                var key = (string)material["key"];
+                if (client.Command("material.get", new JsonObject { ["key"] = key })["material"]["slots"]
+                    is not JsonObject slots) continue;
+                foreach (var slot in slots.Where(s => (string)s.Value["filter"] == from).ToList())
+                    client.Command("material.set_slot", new JsonObject
+                    { ["key"] = key, ["input"] = slot.Key, ["slot"] = new JsonObject { ["filter"] = to } });
+            }
         }
 
         private static void Apply(FormShotClient client, CameraState c)

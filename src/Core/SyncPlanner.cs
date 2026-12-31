@@ -145,8 +145,13 @@ namespace SakiViewShot.Core
                     var entry = new JsonObject { ["path"] = t.Path, ["colour_space"] = t.ColourSpace };
                     if (t.Strength is double strength) entry["strength"] = strength;
                     textures[t.Input] = entry;
-                    // テクスチャは定数を置き換える。発光は定数が 0 だと光らない
-                    if (t.Input == "emission_color") json["emission"] = new JsonArray(1, 1, 1);
+                    // テクスチャは定数を置き換える。発光は倍率を定数にして掛ける
+                    if (t.Input == "emission_color")
+                    {
+                        var k = Math.Max(0, m.EmissionStrength);
+                        json["emission"] = new JsonArray(k, k, k);
+                        entry["multiply"] = true;
+                    }
                 }
                 json["textures"] = textures;
             }

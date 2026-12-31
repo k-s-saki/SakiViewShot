@@ -11,7 +11,8 @@ namespace SakiViewShot.Core
         double EmissionR, double EmissionG, double EmissionB,
         bool Glass, double Ior,
         double Coat = 0, double CoatRoughness = 0,
-        string Preset = null, TextureSet Textures = null);
+        string Preset = null, TextureSet Textures = null,
+        double EmissionStrength = 1);   // 発光のテクスチャに掛ける倍率
 
     /// <summary>FormShot の入力 1 つに貼る画像。Stamp はファイルの更新時刻(差し替えの検知用)。</summary>
     public sealed record TextureSpec(string Input, string Path, string ColourSpace, double? Strength = null, long Stamp = 0);
