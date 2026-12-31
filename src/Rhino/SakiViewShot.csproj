@@ -7,7 +7,7 @@
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
     <TargetExt>.rhp</TargetExt>
     <AssemblyName>SakiViewShot</AssemblyName>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
     <Company>SAKIWAI Inc.</Company>
     <Copyright>Copyright (c) 2026 SAKIWAI Inc.</Copyright>
     <Description>Unofficial FormShot rendering plug-in for Rhinoceros</Description>

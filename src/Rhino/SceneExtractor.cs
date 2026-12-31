@@ -35,6 +35,70 @@ namespace SakiViewShot
             return items;
         }
 
+        /// <summary>
+        /// Rhino の地平面を読む。FormShot の床にはマテリアルを貼れないので、
+        /// 「影のみ」でなければ地平面のマテリアルを付けた大きな板を items に加える。
+        /// </summary>
+        public static GroundSpec Ground(RhinoDoc doc, List<SceneItem> items)
+        {
+            var plane = doc.RenderSettings.GroundPlane;
+            var metres = RhinoMath.UnitScale(doc.ModelUnitSystem, UnitSystem.Meters);
+
+            // FormShot の座標は (x, z, -y)
+            double minX = double.MaxValue, maxX = double.MinValue, minY = double.MaxValue;
+            double minZ = double.MaxValue, maxZ = double.MinValue;
+            foreach (var item in items)
+                for (var i = 0; i < item.Positions.Length; i += 3)
+                {
+                    minX = Math.Min(minX, item.Positions[i]);
+                    maxX = Math.Max(maxX, item.Positions[i]);
+                    minY = Math.Min(minY, item.Positions[i + 1]);
+                    minZ = Math.Min(minZ, item.Positions[i + 2]);
+                    maxZ = Math.Max(maxZ, item.Positions[i + 2]);
+                }
+            if (items.Count == 0) { minX = maxX = minZ = maxZ = minY = 0; }
+
+            var height = plane.AutoAltitude ? minY : plane.Altitude * metres;
+            if (!plane.Enabled || plane.ShadowOnly) return new GroundSpec(plane.Enabled, height);
+
+            // Rhino の地平面は無限なので、端が目立たない大きさにする
+            var half = Math.Max(10, 100 * Math.Max(maxX - minX, maxZ - minZ));
+            var cx = (minX + maxX) / 2;
+            var cz = (minZ + maxZ) / 2;
+
+            var render = RenderContent.FromId(doc, plane.MaterialInstanceId) as RenderMaterial;
+            var id = render?.Id.ToString("N").Substring(0, 8) ?? "default";
+            var spec = Describe(render, id);
+            var textures = spec.Preset == null ? TextureExtractor.Extract(doc, null, render) : null;
+
+            using var mesh = new Mesh();
+            var positions = new List<float>();
+            var normals = new List<float>();
+            var uvs = textures == null ? null : new List<float>();
+            var size = plane.TextureSize;
+            var offset = plane.TextureOffset;
+            var angle = -RhinoMath.ToRadians(plane.TextureRotation);
+            foreach (var (sx, sz) in new[] { (-1, 1), (1, 1), (1, -1), (-1, -1) })
+            {
+                double x = cx + sx * half, z = cz + sz * half;
+                // 物体の底面と重なってちらつかないように、わずかに下げる
+                Push(positions, new[] { x, height - 1e-5, z });
+                Push(normals, new[] { 0.0, 1, 0 });
+                // テクスチャの 1 枚の大きさ・オフセット・回転はモデル座標で指定されている
+                var u = x / metres - offset.X;
+                var v = -z / metres - offset.Y;
+                mesh.TextureCoordinates.Add(
+                    (u * Math.Cos(angle) - v * Math.Sin(angle)) / Math.Max(1e-9, size.X),
+                    (u * Math.Sin(angle) + v * Math.Cos(angle)) / Math.Max(1e-9, size.Y));
+            }
+            if (uvs != null)
+                for (var i = 0; i < 4; i++) textures.AddUv(uvs, mesh, i);
+
+            items.Add(new SceneItem("ground@" + id, "Rhino ground", positions.ToArray(), normals.ToArray(),
+                new[] { 0, 1, 2, 0, 2, 3 }, spec with { Textures = textures?.Set }, uvs?.ToArray()));
+            return new GroundSpec(false, height);
+        }
+
         private static bool LayerVisible(RhinoDoc doc, RhinoObject obj)
         {
             var layer = doc.Layers[obj.Attributes.LayerIndex];
@@ -77,10 +141,17 @@ namespace SakiViewShot
             var positions = new List<float>();
             var normals = new List<float>();
             var indices = new List<int>();
+            var id = material?.Id.ToString("N").Substring(0, 8) ?? "default";
+            var spec = Describe(material, id);
+            var textures = spec.Preset == null ? TextureExtractor.Extract(doc, obj, material) : null;
+            var uvs = textures == null ? null : new List<float>();
+            spec = spec with { Textures = textures?.Set };
             foreach (var source in meshes)
             {
                 if (source == null) continue;
                 using var mesh = source.DuplicateMesh();
+                // ボックスや平面のマッピングはオブジェクト座標で計算するので、変換の前に適用する
+                textures?.ApplyMapping(obj, mesh);
                 mesh.Transform(xform);
                 mesh.Faces.ConvertQuadsToTriangles();
                 if (mesh.Normals.Count != mesh.Vertices.Count) mesh.Normals.ComputeNormals();
@@ -92,6 +163,7 @@ namespace SakiViewShot
                     Push(positions, CameraMath.ToYUp(p.X, p.Y, p.Z, metres));
                     var n = mesh.Normals[i];
                     Push(normals, CameraMath.ToYUp(n.X, n.Y, n.Z, 1.0));
+                    textures?.AddUv(uvs, mesh, i);
                 }
                 for (var i = 0; i < mesh.Faces.Count; i++)
                 {
@@ -104,10 +176,9 @@ namespace SakiViewShot
             if (indices.Count == 0) return;
 
             // マテリアルの種類が変わったら別パーツとして送る(FormShot は最初の割り当てを保持するため)
-            var id = material?.Id.ToString("N").Substring(0, 8) ?? "default";
             var name = string.IsNullOrEmpty(obj.Name) ? obj.ObjectType.ToString() : obj.Name;
             items.Add(new SceneItem(key + "@" + id, name, positions.ToArray(), normals.ToArray(),
-                indices.ToArray(), Describe(material, id)));
+                indices.ToArray(), spec, uvs?.ToArray()));
         }
 
         private static void Push(List<float> list, double[] v)

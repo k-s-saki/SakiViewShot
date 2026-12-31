@@ -37,6 +37,16 @@ namespace SakiViewShot
             owner.Activate();
         }
 
+        /// <summary>最新の状態を送ってから保存する。SakiViewShot 表示のビューが無ければ false。</summary>
+        internal static bool Save(string path, Action<string> done)
+        {
+            var owner = Instances.Find(i => i.IsOwner);
+            if (owner == null) return false;
+            owner.SendScene();
+            owner._session.Save(path, done);
+            return true;
+        }
+
         public override bool StartRenderer(int w, int h, RhinoDoc doc, ViewInfo view, ViewportInfo viewportInfo,
             bool forCapture, RenderWindow renderWindow)
         {
@@ -80,7 +90,9 @@ namespace SakiViewShot
         {
             _sceneVersion = DocumentWatcher.Version;
             _completed = false;
-            _session.SetScene(SceneExtractor.SourceOf(_doc), SceneExtractor.Extract(_doc));
+            var items = SceneExtractor.Extract(_doc);
+            var ground = SceneExtractor.Ground(_doc, items);
+            _session.SetScene(SceneExtractor.SourceOf(_doc), items, ground);
         }
 
         private void OnIdle(object sender, EventArgs e)

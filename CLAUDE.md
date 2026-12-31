@@ -27,12 +27,18 @@ Rhino 8 のビュー表示モード「SakiViewShot」を追加するプラグイ
 - 背景と照明 (`SVSEnvironment`、`src/Core/EnvironmentSpec.cs`、`src/Rhino/EnvironmentExtractor.cs`): 2026-12-31 に Rhino の Rendered と並べて確認(単色、グラデーション、壁紙、360° 環境の 4 方向、太陽、矩形・平行・点・スポットのライト)。ライトの係数は画像を見て決めた値
 - FormShot は PNG / JPEG の環境画像をエラーなしで受け付けるが描画に使わないので `.hdr` に変換する。Rhino は環境画像を左右反転して映すので、反転して 90 度回す。`.exr` は未対応
 - Rhino での撮影: `ViewCapture` は表示モードを切り替えた直後だと前のモードの画像になる(次のタイマーで撮る)。Rendered は `view.CaptureToBitmap(size, mode)` で撮る。SakiViewShot はこの方法では描画されない
+- テクスチャ (`src/Rhino/TextureExtractor.cs`): `link.sync` の `textures` と `uvs` で送る。2026-12-31 に Rhino の Rendered と並べて確認(基本色、法線、バンプ、粗さ、メタリック、不透明度、発光、繰り返し・オフセット・回転、ボックスマッピング、適用量、手続き型、通常マテリアル、オフへの切り替え)。クリアコート、スペキュラーは FormShot 単体で確認。fuzz (Sheen)、サブサーフェス、ブロック内は未確認
+- FormShot の入力名は `material.set_slot` のもの(`specular_roughness`、`base_metalness`、`geometry_opacity` など)。`displacement` は受け付けるが 0.37.0 では画像が変わらない。UV の v は下向き。画像は同じパスでも中身が変われば読み直す
+- `StandardChildSlots` は `PbrBaseColor`=`Diffuse`、`PbrOpacity`=`Transparency` が同じ値。適用量はパーセント
+- 地平面 (`SceneExtractor.Ground`): 自動で反映する。影のみは FormShot の shadow catcher、マテリアル表示は大きな板を `ground@…` パーツとして送る。2026-12-31 に Rhino で確認(オフ、影のみ、テクスチャ、高さ指定、鏡面)。新規ドキュメントの初期値はオン + 影のみ。`SVSOption` の `AutoFloor` は廃止(Core の `AutoFloor` は E2E 用に残る)
+- 環境画像の向き (2026-12-31): HDR テクスチャはシミュレーション結果が存在しないキャッシュになるため `RenderTexture.Filename` を使う(以前は標準スタジオになっていた)。オフセット X の回転は向き・量とも一致。色が連続する画像で測ると、絶対的な向きは -X 方向では一致し、他の方向では最大 0.1 周ほどずれる。+X 方向では Rhino の表示に極が出る。原因は未解明。以前の「4 方向で一致」は 90 度ごとの単色画像で比べたもので、45 度までのずれは検出できない
 
+- `SVSSave`: 送信待ちを反映してから `file.save`。2026-12-31 に Rhino で保存し、別の画面なしエンジンで開いて確認(テクスチャは `.fshot` に埋め込まれる)。FormShot アプリで開く操作は未確認
 
 ## 次にやること
-1. v0.1.1 の zip を、開発環境でない Rhino に導入して確認する(`.rhp` のドラッグ&ドロップでのインストール、かんたんガイドの手順)
+1. v0.1.2 の zip を、開発環境でない Rhino に導入して、かんたんガイドの手順を確認する(`.rhp` のドラッグ&ドロップでのインストールは 2026-12-31 に確認済み)
 2. マテリアル(`.rmtl`)をオブジェクトへドラッグ&ドロップする操作を確認する(手操作)。ライブラリパネルからの利用とサムネイルも
-3. `SVSEnvironment` の未確認項目: 透明背景、地面の Off と高さ、写真や HDR の環境画像
+3. `SVSEnvironment` の未確認項目: 透明背景、写真や HDR の環境画像
 4. (保留) FormShot の MCP / スキルとの併用調査。前回は結論を出す前に中断(記録は `~/.claude/projects/f--GitHub-RhinoFormShot/`)
 
 ## 設計上の注意
@@ -40,6 +46,6 @@ Rhino 8 のビュー表示モード「SakiViewShot」を追加するプラグイ
 - FormShot のドキュメントとレンダラーは 1 つなので、描画できるビューは 1 つ
 - FormShot はパーツに最初に割り当てたマテリアルを保持するため、同期キーにマテリアル ID を含めている
 - FormShot で New するとカメラも初期化されるので、再送信時にカメラも送り直す
-- 未対応: テクスチャ、環境の強さ、面ごとのマテリアル、クリッピング平面、表示色
+- 未対応: 環境の強さ、面ごとのマテリアル、クリッピング平面、表示色
 - 名称は SakiViewShot(2026-12-31 に RhinoFormShot から変更)。「FormShot」は接続先の製品を指すときだけ使う。GitHub のリポジトリも k-s-saki/SakiViewShot に変更済み
 - ライセンスは MIT、著作権者は SAKIWAI Inc.。次のリリースから zip に含める

@@ -63,7 +63,6 @@ Rhino で背景や照明を設定して `SVSEnvironment` コマンドで送る�
    | スカイライト | レンダリングパネル |
    | 太陽 | `Sun` コマンド |
    | ライト | `PointLight`、`Spotlight`、`RectangularLight`、`DirectionalLight` |
-   | 地面 | `GroundPlane` コマンド |
 
 2. 送りたいビュー(壁紙はこのビューのものを使います)をクリックしてから、`SVSEnvironment` を実行し、Enter を押します。
    コマンド欄に、送った内容が表示されます。
@@ -74,6 +73,7 @@ Rhino で背景や照明を設定して `SVSEnvironment` コマンドで送る�
 - **Rhino の設定を変えても自動では反映されません。** もう一度 `SVSEnvironment` を実行してください。
 - 標準スタジオに戻すには、`SVSEnvironment` の `Studio` オプションを選びます。
 - 送った内容は、Rhino を終了するまで有効です。次に起動したときは、もう一度実行してください。
+- 地平面(`GroundPlane` コマンド)の設定とマテリアルは、`SVSEnvironment` を使わなくても自動で反映します。
 - 単色などの背景だけを指定した場合、照明は標準スタジオのままです。ライトや太陽を目立たせたいときは、スカイライトを Off にします。
 - 影の濃さや、球に映り込む色は、Rhino と少し違います。
 
@@ -81,9 +81,13 @@ Rhino で背景や照明を設定して `SVSEnvironment` コマンドで送る�
 
 `ViewCaptureToFile` を実行します。レンダリングが完成してから保存するので、少し待ちます(CPU では数十秒かかることがあります)。
 
+## FormShot で続きを調整する
+
+`SVSSave` を実行すると、モデルを FormShot の `.fshot` ファイルに保存できます。FormShot アプリで開いて調整してください(FormShot での変更は Rhino に戻りません)。
+
 ## いまできないこと
 
-- **テクスチャ**は反映されません。
+- テクスチャのうち、異方性やディスプレイスメントなど一部の欄は反映されません。
 - 背景と照明は Rhino の Rendered 表示と完全には一致せず、自動でも反映されません(`SVSEnvironment` で送ります)。
 - **同時にレンダリングできるビューは 1 つ**です。
 - 曲線、点、寸法は表示されません。
@@ -99,4 +103,4 @@ Rhino で背景や照明を設定して `SVSEnvironment` コマンドで送る�
 | Rhino で変えた背景やライトが反映されない | `SVSEnvironment` をもう一度実行してください |
 | FormShot.exe を開くと「another copy of its engine holds its data folder」と出る | FormShot の画面は、Rhino の `SVSOpenApp` コマンドで開いてください |
 
-FormShot の画面で別の作業をしている場合は、先に保存してください。プラグインは、開いている FormShot のドキュメントにモデルを追加し、カメラと床の高さを書き換えます。
+FormShot の画面で別の作業をしている場合は、先に保存してください。プラグインは、開いている FormShot のドキュメントにモデルを追加し、カメラと床の設定を書き換えます。

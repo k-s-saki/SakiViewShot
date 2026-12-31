@@ -17,7 +17,6 @@ namespace SakiViewShot
         {
             var samples = new OptionInteger(SakiViewShotPlugIn.Options.Samples, 1, 4096);
             var denoise = new OptionToggle(SakiViewShotPlugIn.Options.Denoise, "Off", "On");
-            var floor = new OptionToggle(SakiViewShotPlugIn.Options.AutoFloor, "Off", "On");
             var gamma = new OptionToggle(SakiViewShotPlugIn.LinearOutput, "sRGB", "Linear");
 
             var autoStart = new OptionToggle(SakiViewShotPlugIn.Options.AutoStart, "Off", "On");
@@ -28,7 +27,6 @@ namespace SakiViewShot
             get.AcceptNothing(true);
             get.AddOptionInteger("Samples", ref samples);
             get.AddOptionToggle("Denoise", ref denoise);
-            get.AddOptionToggle("AutoFloor", ref floor);
             get.AddOptionToggle("Output", ref gamma);
             get.AddOptionToggle("AutoStart", ref autoStart);
             var pathOption = get.AddOption("BackendPath");
@@ -38,7 +36,6 @@ namespace SakiViewShot
 
             SakiViewShotPlugIn.Options.Samples = samples.CurrentValue;
             SakiViewShotPlugIn.Options.Denoise = denoise.CurrentValue;
-            SakiViewShotPlugIn.Options.AutoFloor = floor.CurrentValue;
             SakiViewShotPlugIn.LinearOutput = gamma.CurrentValue;
             SakiViewShotPlugIn.Options.AutoStart = autoStart.CurrentValue;
             SakiViewShotPlugIn.Options.BackendPath = backendPath;
@@ -46,7 +43,6 @@ namespace SakiViewShot
             PlugIn.Settings.SetString("backendPath", backendPath);
             PlugIn.Settings.SetInteger("samples", samples.CurrentValue);
             PlugIn.Settings.SetBool("denoise", denoise.CurrentValue);
-            PlugIn.Settings.SetBool("autoFloor", floor.CurrentValue);
             PlugIn.Settings.SetBool("linearOutput", gamma.CurrentValue);
             SakiViewShotDisplayMode.ResyncAll();
             return Result.Success;
@@ -76,6 +72,50 @@ namespace SakiViewShot
         protected override Result RunCommand(RhinoDoc doc, RunMode mode)
         {
             RhinoApp.WriteLine("SakiViewShot: " + FormShotBackend.OpenApp(SakiViewShotPlugIn.Options.BackendPath));
+            return Result.Success;
+        }
+    }
+
+    /// <summary>FormShot のドキュメントを .fshot に保存する。FormShot アプリで続きを調整できる。</summary>
+    public sealed class SakiViewShotSaveCommand : Command
+    {
+        public override string EnglishName => "SVSSave";
+
+        protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+        {
+            var name = string.IsNullOrEmpty(doc.Path) ? "Untitled" : Path.GetFileNameWithoutExtension(doc.Path);
+            var path = "";
+            if (mode == RunMode.Interactive)
+            {
+                var dialog = new Rhino.UI.SaveFileDialog
+                {
+                    Title = "FormShot のドキュメントを保存",
+                    Filter = "FormShot (*.fshot)|*.fshot",
+                    DefaultExt = "fshot",
+                    FileName = name + ".fshot",
+                };
+                if (!string.IsNullOrEmpty(doc.Path)) dialog.InitialDirectory = Path.GetDirectoryName(doc.Path);
+                if (!dialog.ShowSaveDialog()) return Result.Cancel;
+                path = dialog.FileName;
+            }
+            else
+            {
+                var result = Rhino.Input.RhinoGet.GetString("保存する .fshot のパス", false, ref path);
+                if (result != Result.Success) return result;
+            }
+            path = path.Trim().Trim('"');
+            if (!path.EndsWith(".fshot", StringComparison.OrdinalIgnoreCase)) path += ".fshot";
+            path = Path.GetFullPath(path);
+
+            var started = SakiViewShotDisplayMode.Save(path, error => RhinoApp.InvokeOnUiThread(new Action(() =>
+                RhinoApp.WriteLine(error == null
+                    ? "SakiViewShot: 保存しました: " + path
+                    : "SakiViewShot: 保存できません: " + error))));
+            if (!started)
+            {
+                RhinoApp.WriteLine("SakiViewShot: ビューの表示モードを SakiViewShot にしてから実行してください");
+                return Result.Failure;
+            }
             return Result.Success;
         }
     }

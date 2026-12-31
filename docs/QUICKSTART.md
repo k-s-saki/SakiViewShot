@@ -65,7 +65,6 @@ Set up background and lighting in Rhino and send them with the `SVSEnvironment` 
    | Skylight | Rendering panel |
    | Sun | `Sun` command |
    | Lights | `PointLight`, `Spotlight`, `RectangularLight`, `DirectionalLight` |
-   | Ground plane | `GroundPlane` command |
 
 2. Click the view you want (its wallpaper is the one sent), run `SVSEnvironment` and press Enter.
    The command line lists what was sent (in Japanese).
@@ -76,6 +75,7 @@ Good to know:
 - **Changes in Rhino are not picked up automatically.** Run `SVSEnvironment` again.
 - To return to the default studio, choose the `Studio` option of `SVSEnvironment`.
 - What you send lasts until you close Rhino. Run it again next time.
+- Ground plane settings and its material (`GroundPlane` command) are applied automatically, without `SVSEnvironment`.
 - With only a background such as a solid color, the lighting stays the default studio. To make your lights or sun stand out, turn Skylight off.
 - Shadow depth and the colors reflected on objects differ somewhat from Rhino.
 
@@ -83,9 +83,13 @@ Good to know:
 
 Run `ViewCaptureToFile`. It waits for the rendering to finish before saving, which can take tens of seconds on a CPU.
 
+## Continuing in FormShot
+
+Run `SVSSave` to save the model as a FormShot `.fshot` file, then open it in the FormShot app (changes made there do not come back to Rhino).
+
 ## What doesn't work yet
 
-- **Textures** are not rendered.
+- Some texture slots, such as anisotropy and displacement, are not rendered.
 - Background and lighting do not exactly match Rhino's Rendered view, and are not updated automatically (send them with `SVSEnvironment`).
 - **Only one viewport** can render at a time.
 - Curves, points and dimensions are not shown.

@@ -50,14 +50,15 @@ namespace SakiViewShot.Core
                 var positions = Pack(item.Positions);
                 var normals = item.Normals == null ? null : Pack(item.Normals);
                 var indices = Pack(item.Indices);
-                var bytes = positions.Length + (normals?.Length ?? 0) + indices.Length;
+                var uvs = item.Uvs == null ? null : Pack(item.Uvs);
+                var bytes = positions.Length + (normals?.Length ?? 0) + indices.Length + (uvs?.Length ?? 0);
                 if (bytes > MaxMeshBytes)
                 {
                     plan.Warnings.Add($"{item.Name}: メッシュが大きすぎるため送信しません(レンダーメッシュを粗くしてください)");
                     continue;
                 }
                 var digest = Convert.ToBase64String(SHA256.HashData(
-                    System.Text.Encoding.ASCII.GetBytes(positions + "|" + normals + "|" + indices)));
+                    System.Text.Encoding.ASCII.GetBytes(positions + "|" + normals + "|" + indices + "|" + uvs)));
                 plan.Next[item.Key] = (digest, item.Material);
 
                 var known = _sent.TryGetValue(item.Key, out var before);
@@ -71,6 +72,7 @@ namespace SakiViewShot.Core
                 {
                     var mesh = new JsonObject { ["positions"] = positions, ["indices"] = indices };
                     if (normals != null) mesh["normals"] = normals;
+                    if (uvs != null) mesh["uvs"] = uvs;
                     upsert["mesh"] = mesh;
                     if (size + bytes > ChunkBytes) Flush();
                     size += bytes;
@@ -135,6 +137,19 @@ namespace SakiViewShot.Core
                 surface["coat_roughness"] = Unit(m.CoatRoughness);
             }
             if (surface.Count > 0) json["surface"] = surface;
+            if (m.Textures != null)
+            {
+                var textures = new JsonObject();
+                foreach (var t in m.Textures.Items)
+                {
+                    var entry = new JsonObject { ["path"] = t.Path, ["colour_space"] = t.ColourSpace };
+                    if (t.Strength is double strength) entry["strength"] = strength;
+                    textures[t.Input] = entry;
+                    // テクスチャは定数を置き換える。発光は定数が 0 だと光らない
+                    if (t.Input == "emission_color") json["emission"] = new JsonArray(1, 1, 1);
+                }
+                json["textures"] = textures;
+            }
             return json;
         }
 

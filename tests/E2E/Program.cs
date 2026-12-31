@@ -52,6 +52,10 @@ var green = Square("green", -500, -250, 100, 0, 1, 0);
 
 session.SetScene("rhino:e2e", new[] { red, green });
 session.SetCamera(persp);
+var texture = Path.Combine(output, "texture.png");
+// 4x4 の黄色い PNG
+File.WriteAllBytes(texture, Convert.FromBase64String(
+    "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEklEQVR4nGP8f4cBDpgQTHwcAF7JAeNUJVMCAAAAAElFTkSuQmCC"));
 session.Start();
 Check(Next(persp, "1_perspective") != null, "perspective の収束フレームを受信");
 
@@ -66,6 +70,20 @@ Check(Next(ortho, "3_parallel") != null, "平行投影");
 while (frames.TryTake(out _)) { }
 session.SetScene("rhino:e2e", new[] { red with { Material = red.Material with { EmissionR = 0, EmissionB = 1 } } });
 Check(Next(ortho, "4_edited") != null, "削除とマテリアル変更の反映");
+
+
+while (frames.TryTake(out _)) { }
+var textured = red with
+{
+    Uvs = new float[] { 0, 1, 1, 1, 1, 0, 0, 0 },
+    Material = red.Material with
+    {
+        EmissionR = 1, EmissionG = 1, EmissionB = 1,
+        Textures = new TextureSet(new[] { new TextureSpec("emission_color", texture, "srgb") }),
+    },
+};
+session.SetScene("rhino:e2e", new[] { textured });
+Check(Next(ortho, "4b_textured") != null, "テクスチャ付きマテリアルの反映");
 
 while (frames.TryTake(out _)) { }
 session.Resize(320, 240);

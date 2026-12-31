@@ -4,7 +4,7 @@ Unofficial FormShot rendering plug-in for Rhinoceros
 
 [日本語](USER-GUIDE.ja.md) | [Developer guide](DEVELOPER.md)
 
-An unofficial plug-in that adds a **SakiViewShot** display mode to Rhino 8 viewports (version 0.1.1).
+An unofficial plug-in that adds a **SakiViewShot** display mode to Rhino 8 viewports (version 0.1.2).
 Rendering is done by [FormShot](https://github.com/nodemode-dev/formshot) running on the same PC.
 
 Messages and prompts shown by the plug-in are in **Japanese only**. This guide quotes them with translations.
@@ -60,7 +60,8 @@ On the test PC (CPU, 128 samples) it took 25–60 seconds for sizes from 800×60
 | Command | What it does |
 |---|---|
 | `SVSOption` | Settings (below). Pressing Enter applies them and reconnects |
-| `SVSEnvironment` | Sends Rhino's background, environment, ground, sun and lights to FormShot ([usage](#background-and-lighting)) |
+| `SVSEnvironment` | Sends Rhino's background, environment, sun and lights to FormShot ([usage](#background-and-lighting)) |
+| `SVSSave` | Saves the FormShot document as `.fshot` ([usage](#continuing-in-formshot)) |
 | `SVSResync` | Reconnects and sends the whole scene again |
 | `SVSOpenApp` | Stops the windowless engine and opens the FormShot app |
 | `SVSMaterials` | Creates Rhino material files from FormShot's presets ([usage](#formshot-materials)) |
@@ -69,7 +70,6 @@ On the test PC (CPU, 128 samples) it took 25–60 seconds for sizes from 800×60
 |---|---|---|
 | `Samples` | 128 | Sample count (1–4096). More samples give less noise and take longer |
 | `Denoise` | On | Denoises the finished image |
-| `AutoFloor` | On | Places FormShot's floor at the lowest point of the model |
 | `Output` | Linear | Color output. Switch it if the image looks washed out or too dark |
 | `AutoStart` | On | Starts FormShot when it is not running |
 | `BackendPath` | (empty) | Location of `formshot-engine-backend.exe` |
@@ -112,6 +112,29 @@ Objects deleted in Rhino become hidden in FormShot.
 - Other materials: diffuse color, gloss (converted to roughness) and transparency (above 0.5 is glass).
 - Each object has one material.
 
+### Textures
+
+Textures on a material are sent to FormShot.
+
+| Rhino slot | In FormShot |
+|---|---|
+| Base color (color in a basic material) | Base color |
+| Metallic, roughness, specular | Same |
+| Opacity, alpha | Opacity |
+| Emission | Emission |
+| Clearcoat, clearcoat roughness | Same |
+| Sheen | Fuzz weight |
+| Subsurface, subsurface color | Same |
+| Bump | Normal if it is a normal map, otherwise a height map |
+
+- Repeat, offset, rotation, object mappings such as box mapping, texture amount and procedural textures (sent as images) are supported.
+- One material has one placement (repeat and so on). If its textures differ, the first texture's placement is used.
+- Textures with WCS or environment projection are applied with UVs.
+- A bump texture is treated as a normal map if Rhino says so, or if the image is blue-violet overall.
+- Bump strength does not exactly match Rhino.
+- Not sent: specular tint, sheen tint, anisotropy, subsurface radius, IOR, opacity roughness, ambient occlusion, displacement, clearcoat bump, and transparency of a basic material. A warning appears on the command line.
+- FormShot preset materials (`SVSMaterials`) do not use textures from Rhino.
+
 ### FormShot materials
 
 The presets bundled with FormShot (metals, paints, glass, fabrics and more) can be assigned to Rhino objects.
@@ -134,7 +157,35 @@ Perspective, parallel and two-point perspective are supported.
 
 ### Not supported
 
-Textures; per-face materials; clipping planes; object display colors; depth of field.
+Per-face materials; clipping planes; object display colors; depth of field.
+
+### Continuing in FormShot
+
+1. Set the viewport display mode to SakiViewShot.
+2. Run `SVSSave` and choose where to save. Wait for the "saved" message (「保存しました」).
+3. Open the `.fshot` file in the FormShot app.
+
+- The model, materials, textures and camera are saved. The camera framing follows the Rhino viewport, so a FormShot view of a different shape shows a different area.
+- Changes made in FormShot do not come back to Rhino.
+- You can also adjust in the FormShot app opened with `SVSOpenApp`, but working in Rhino may overwrite the camera and other settings.
+
+### Environment image direction
+
+Rotation made with the horizontal offset of the environment texture is applied (run `SVSEnvironment` again). Texture rotation (X, Y, Z) is not. Depending on the view direction, the image can differ from Rhino by a few tens of degrees.
+
+### Ground plane
+
+Rhino's ground plane settings are applied automatically (no `SVSEnvironment` needed).
+
+| Rhino ground plane | In FormShot |
+|---|---|
+| Off | No floor |
+| Shadows only (default in a new document) | Transparent floor that catches shadows |
+| Showing a material | A large plane with that material (texture size, offset and rotation included) |
+
+- The height is the lowest point of the model when automatic, otherwise the value you set.
+- A near-mirror material shows reflections of the objects, so it looks more reflective than Rhino's Rendered view.
+- Views from below the ground do not match Rhino.
 
 ### Background and lighting
 
@@ -148,7 +199,6 @@ By default you get FormShot's studio. Run `SVSEnvironment` and press Enter to se
 | Background: 360° environment, skylight environment | The image is used for background and lighting (direction and offset applied) |
 | Environment without an image | Default studio |
 | Sun; point, spot, rectangular and directional lights | FormShot lights. With Skylight off, the studio is dimmed |
-| Ground plane | Shadow catcher on/off and its height |
 
 The result approximates Rhino's Rendered view; it is not identical.
 
@@ -158,7 +208,7 @@ The result approximates Rhino's Rendered view; it is not identical.
 
 ### Not verified
 
-The appearance of glass. In `SVSEnvironment`: transparent background, turning the ground off and setting its height, and photographic or HDR environment images.
+The appearance of glass. In `SVSEnvironment`: transparent background, and photographic or HDR environment images.
 
 ## 7. Troubleshooting
 

@@ -12,7 +12,7 @@ using Rhino.Render;
 
 namespace SakiViewShot
 {
-    /// <summary>Rhino の背景・環境・地面・太陽・ライトを読み取る。UI スレッドから呼ぶこと。</summary>
+    /// <summary>Rhino の背景・環境・太陽・ライトを読み取る。UI スレッドから呼ぶこと。</summary>
     internal static class EnvironmentExtractor
     {
         /// <summary>Rhino の強さ 1 に相当する、モデル位置での照度(FormShot の単位)。</summary>
@@ -33,9 +33,12 @@ namespace SakiViewShot
                 environment ??= Environment(settings, RenderSettings.EnvironmentUsage.Background);
             var lighting = environment?.SimulateEnvironment(true);
             // 環境の回転は、画像の横方向のオフセット(1 で一周)になる
-            var offset = (environment?.FindChild(environment.TextureChildSlotName) as RenderTexture)?.GetOffset().X ?? 0;
+            var texture = environment?.FindChild(environment.TextureChildSlotName) as RenderTexture;
+            var offset = texture?.GetOffset().X ?? 0;
 
-            var file = lighting?.BackgroundImage?.Filename;
+            // HDR のテクスチャはシミュレーション結果が内部キャッシュになり読めないので、元のファイルを優先する
+            var file = texture?.Filename;
+            if (string.IsNullOrEmpty(file) || !File.Exists(file)) file = lighting?.BackgroundImage?.Filename;
             if (!string.IsNullOrEmpty(file) && File.Exists(file))
             {
                 // Rhino は環境画像を左右反転して映すので、反転して 90 度回すと向きが合う
@@ -86,14 +89,6 @@ namespace SakiViewShot
                 spec = spec with { Transparent = true };
                 report.Add("背景: 透明");
             }
-
-            var ground = settings.GroundPlane;
-            spec = spec with
-            {
-                ShadowCatcher = ground.Enabled,
-                GroundHeight = ground.Enabled && !ground.AutoAltitude ? ground.Altitude * metres : null,
-            };
-            report.Add(ground.Enabled ? "地面: 影を受ける床" : "地面: なし");
 
             var lights = Lights(doc, metres, report);
             // スカイライトがオフでライトがあるときは、スタジオの光で埋もれないように暗くする

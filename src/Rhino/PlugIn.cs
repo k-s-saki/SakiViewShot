@@ -22,7 +22,6 @@ namespace SakiViewShot
         {
             Options.Samples = Settings.GetInteger("samples", 128);
             Options.Denoise = Settings.GetBool("denoise", true);
-            Options.AutoFloor = Settings.GetBool("autoFloor", true);
             LinearOutput = Settings.GetBool("linearOutput", true);
             Options.AutoStart = Settings.GetBool("autoStart", true);
             Options.BackendPath = Settings.GetString("backendPath", "");

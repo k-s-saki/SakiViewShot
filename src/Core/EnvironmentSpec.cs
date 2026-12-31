@@ -11,7 +11,7 @@ namespace SakiViewShot.Core
         double R, double G, double B, double Power, double Width, double Height, double ConeAngle);
 
     /// <summary>
-    /// Rhino の背景・環境・地面・ライトを FormShot の指定にしたもの。
+    /// Rhino の背景・環境・ライトを FormShot の指定にしたもの。
     /// 既定値は FormShot の標準スタジオ(ライトなし)。
     /// </summary>
     public sealed record EnvironmentSpec
@@ -32,10 +32,6 @@ namespace SakiViewShot.Core
         public string Backplate { get; init; }
         /// <summary>画面の縦横比に引き伸ばす(グラデーション用)。false なら縦横比を保って切り抜く。</summary>
         public bool StretchBackplate { get; init; }
-
-        public bool ShadowCatcher { get; init; } = true;
-        /// <summary>地面の高さ(メートル)。null なら AutoFloor に任せる。</summary>
-        public double? GroundHeight { get; init; }
 
         public IReadOnlyList<LightSpec> Lights { get; init; } = System.Array.Empty<LightSpec>();
 
@@ -64,10 +60,6 @@ namespace SakiViewShot.Core
                     ["path"] = Backplate,
                     ["values"] = new JsonObject { ["fit"] = StretchBackplate ? "stretch" : "fill" },
                 });
-
-            var ground = new JsonObject { ["shadow_catcher"] = ShadowCatcher };
-            if (GroundHeight is { } height) ground["height"] = height;
-            client.Command("ground.set", new JsonObject { ["values"] = ground });
 
             ApplyLights(client);
         }

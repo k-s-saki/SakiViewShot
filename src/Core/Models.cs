@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace SakiViewShot.Core
 {
@@ -9,11 +11,28 @@ namespace SakiViewShot.Core
         double EmissionR, double EmissionG, double EmissionB,
         bool Glass, double Ior,
         double Coat = 0, double CoatRoughness = 0,
-        string Preset = null);
+        string Preset = null, TextureSet Textures = null);
+
+    /// <summary>FormShot の入力 1 つに貼る画像。Stamp はファイルの更新時刻(差し替えの検知用)。</summary>
+    public sealed record TextureSpec(string Input, string Path, string ColourSpace, double? Strength = null, long Stamp = 0);
+
+    /// <summary>中身で比較できるテクスチャの一覧。</summary>
+    public sealed class TextureSet : IEquatable<TextureSet>
+    {
+        public IReadOnlyList<TextureSpec> Items { get; }
+        public TextureSet(IReadOnlyList<TextureSpec> items) => Items = items;
+        public bool Equals(TextureSet other) => other != null && Items.SequenceEqual(other.Items);
+        public override bool Equals(object obj) => Equals(obj as TextureSet);
+        public override int GetHashCode() => Items.Aggregate(0, (h, t) => HashCode.Combine(h, t));
+    }
 
     /// <summary>頂点はワールド座標、FormShot の座標系(メートル、Y アップ)。</summary>
     public sealed record SceneItem(
-        string Key, string Name, float[] Positions, float[] Normals, int[] Indices, MaterialSpec Material);
+        string Key, string Name, float[] Positions, float[] Normals, int[] Indices, MaterialSpec Material,
+        float[] Uvs = null);   // 頂点ごとの (u, v)。v は下向き
+
+    /// <summary>地面。Height はメートル。ShadowCatcher が false なら影を受ける床を消す。</summary>
+    public sealed record GroundSpec(bool ShadowCatcher, double Height);
 
     public sealed record CameraState(
         double[] Position, double[] Target, double[] Up,

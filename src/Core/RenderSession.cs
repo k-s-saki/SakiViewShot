@@ -38,10 +38,11 @@ namespace SakiViewShot.Core
         private volatile bool _stop;
         private bool _connected;
 
-        private (string Source, IReadOnlyList<SceneItem> Items)? _scene;
+        private (string Source, IReadOnlyList<SceneItem> Items, GroundSpec Ground)? _scene;
         private CameraState _camera;
         private int _width, _height;
         private bool _sceneDirty, _cameraDirty, _sizeDirty;
+        private (string Path, Action<string> Done)? _save;
 
         public RenderSession(SessionOptions options, int width, int height, Action<Frame> onFrame, Action<string> onStatus)
         {
@@ -55,9 +56,9 @@ namespace SakiViewShot.Core
 
         public void Start() => _thread.Start();
 
-        public void SetScene(string source, IReadOnlyList<SceneItem> items)
+        public void SetScene(string source, IReadOnlyList<SceneItem> items, GroundSpec ground = null)
         {
-            lock (_lock) { _scene = (source, items); _sceneDirty = true; }
+            lock (_lock) { _scene = (source, items, ground); _sceneDirty = true; }
             _wake.Set();
         }
 
@@ -69,6 +70,16 @@ namespace SakiViewShot.Core
                 _camera = camera;
                 _cameraDirty = true;
             }
+            _wake.Set();
+        }
+
+        /// <summary>
+        /// 送信待ちの内容を反映してから、FormShot のドキュメントを .fshot に保存する。
+        /// done はワーカースレッドから呼ぶ。引数は失敗の理由で、成功なら null。
+        /// </summary>
+        public void Save(string path, Action<string> done)
+        {
+            lock (_lock) _save = (path, done);
             _wake.Set();
         }
 
@@ -113,16 +124,20 @@ namespace SakiViewShot.Core
             (int Width, int Height) size = (0, 0);
             var startedAt = DateTime.MinValue;
             EnvironmentSpec environment = null;   // この接続で適用済みのもの
+            GroundSpec ground = null;
             lock (_lock) { _sizeDirty = true; _sceneDirty = _scene != null; _cameraDirty = _camera != null; }
 
             while (!_stop)
             {
-                (string Source, IReadOnlyList<SceneItem> Items)? scene = null;
+                (string Source, IReadOnlyList<SceneItem> Items, GroundSpec Ground)? scene = null;
                 CameraState camera = null;
                 int width, height;
                 bool resize;
+                (string Path, Action<string> Done)? save;
                 lock (_lock)
                 {
+                    save = _save;
+                    _save = null;
                     if (_sceneDirty) scene = _scene;
                     if (_cameraDirty) camera = _camera;
                     width = _width;
@@ -151,11 +166,21 @@ namespace SakiViewShot.Core
                         {
                             planner.Reset();
                             environment = null;
+                            ground = null;
                             lock (_lock) camera = _camera;   // 新しいドキュメントはカメラも初期値
                             resize = true;
                         }
                     }
-                    Sync(client, planner, source, s.Items, protocol >= 2);
+                    Sync(client, planner, source, s.Items, protocol >= 2, s.Ground == null);
+                    if (s.Ground != null && s.Ground != ground)
+                    {
+                        ground = s.Ground;
+                        client.Command("ground.set", new JsonObject
+                        {
+                            ["values"] = new JsonObject
+                            { ["shadow_catcher"] = ground.ShadowCatcher, ["height"] = ground.Height },
+                        });
+                    }
                 }
 
                 var wanted = _options.Environment;
@@ -175,6 +200,16 @@ namespace SakiViewShot.Core
                     Apply(client, camera);
                     applied = camera;
                     last = (-1, -1, false);
+                }
+
+                if (save is { } target)
+                {
+                    try
+                    {
+                        client.Command("file.save", new JsonObject { ["path"] = target.Path });
+                        target.Done(null);
+                    }
+                    catch (FormShotException e) { target.Done(e.Message); }
                 }
 
                 if (resize)
@@ -229,7 +264,7 @@ namespace SakiViewShot.Core
         }
 
         private void Sync(FormShotClient client, SyncPlanner planner, string source,
-            IReadOnlyList<SceneItem> items, bool clientMaterials)
+            IReadOnlyList<SceneItem> items, bool clientMaterials, bool autoFloor)
         {
             var plan = planner.Build(source, items, clientMaterials);
             foreach (var warning in plan.Warnings) _onStatus(warning);
@@ -245,9 +280,17 @@ namespace SakiViewShot.Core
                 plan = planner.Build(source, plain, clientMaterials);
                 foreach (var request in plan.Requests) client.Call("link.sync", request);
             }
+            catch (FormShotException e) when (e.Message.Contains("texture"))
+            {
+                // 読めない画像があると全体が失敗するので、テクスチャを外して送る
+                _onStatus("テクスチャを適用できません: " + e.Message);
+                var plain = items.Select(i => i with { Material = i.Material with { Textures = null } }).ToList();
+                plan = planner.Build(source, plain, clientMaterials);
+                foreach (var request in plan.Requests) client.Call("link.sync", request);
+            }
             planner.Commit(plan);
 
-            if (_options.AutoFloor && _options.Environment?.GroundHeight == null && plan.Requests.Count > 0 && items.Count > 0)
+            if (autoFloor && _options.AutoFloor && plan.Requests.Count > 0 && items.Count > 0)
             {
                 var floor = float.MaxValue;
                 foreach (var item in items)
