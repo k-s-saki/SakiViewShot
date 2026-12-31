@@ -1,15 +1,15 @@
 using System.Runtime.InteropServices;
-using FormShotRhino.Core;
+using SakiViewShot.Core;
 using Rhino.PlugIns;
 
 // Rhino がプラグインを識別する ID
 [assembly: Guid("da44c204-984a-49cb-8fad-c40e49f0bf63")]
 
-namespace FormShotRhino
+namespace SakiViewShot
 {
-    public sealed class FormShotPlugIn : PlugIn
+    public sealed class SakiViewShotPlugIn : PlugIn
     {
-        /// <summary>全ビュー共通の設定(FormShotOptions コマンドで変更)。</summary>
+        /// <summary>全ビュー共通の設定(SVSOption コマンドで変更)。</summary>
         internal static readonly SessionOptions Options = new SessionOptions();
         internal static bool LinearOutput;
 
@@ -22,6 +22,8 @@ namespace FormShotRhino
             Options.Denoise = Settings.GetBool("denoise", true);
             Options.AutoFloor = Settings.GetBool("autoFloor", true);
             LinearOutput = Settings.GetBool("linearOutput", true);
+            Options.AutoStart = Settings.GetBool("autoStart", true);
+            Options.BackendPath = Settings.GetString("backendPath", "");
             DocumentWatcher.Start();
             return LoadReturnCode.Success;
         }

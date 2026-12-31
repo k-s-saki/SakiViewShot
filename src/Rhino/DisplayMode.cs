@@ -4,18 +4,18 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
-using FormShotRhino.Core;
+using SakiViewShot.Core;
 using Rhino;
 using Rhino.Display;
 using Rhino.DocObjects;
 using Rhino.Render;
 
-namespace FormShotRhino
+namespace SakiViewShot
 {
-    public sealed class FormShotDisplayMode : RealtimeDisplayMode
+    public sealed class SakiViewShotDisplayMode : RealtimeDisplayMode
     {
         // FormShot のドキュメントとレンダラーは 1 つなので、描画できるビューも 1 つ
-        private static readonly List<FormShotDisplayMode> Instances = new List<FormShotDisplayMode>();
+        private static readonly List<SakiViewShotDisplayMode> Instances = new List<SakiViewShotDisplayMode>();
 
         private readonly object _lock = new object();
         private RenderSession _session;
@@ -60,7 +60,7 @@ namespace FormShotRhino
             _failed = false;
             _completed = false;
             _startTime = DateTime.UtcNow;
-            _session = new RenderSession(FormShotPlugIn.Options, _width, _height, OnFrame, OnStatus);
+            _session = new RenderSession(SakiViewShotPlugIn.Options, _width, _height, OnFrame, OnStatus);
             _session.SetCamera(_camera);
             SendScene();
             _session.Start();
@@ -89,7 +89,7 @@ namespace FormShotRhino
             // ギズモ操作などで連続して変わる間は待つ
             if ((DateTime.UtcNow - DocumentWatcher.ChangedAt).TotalMilliseconds < 250) return;
             try { SendScene(); }
-            catch (Exception ex) { RhinoApp.WriteLine("FormShot: " + ex.Message); }
+            catch (Exception ex) { RhinoApp.WriteLine("SakiViewShot: " + ex.Message); }
         }
 
         private CameraState CameraOf(ViewportInfo vp)
@@ -123,7 +123,7 @@ namespace FormShotRhino
             {
                 if (_window == null) return;
                 var size = _window.Size();
-                var table = Table(FormShotPlugIn.LinearOutput);
+                var table = Table(SakiViewShotPlugIn.LinearOutput);
                 using (var channel = _window.OpenChannel(RenderWindow.StandardChannels.RGBA))
                 {
                     for (var y = 0; y < size.Height; y++)
@@ -160,10 +160,10 @@ namespace FormShotRhino
         {
             if (status == _status) return;
             _status = status;
-            if (status != "シーンを送信中" && status != "レンダリング中")
+            if (status != "シーンを送信中" && status != "レンダリング中" && status != "FormShot を起動中")
             {
                 _failed = true;
-                RhinoApp.InvokeOnUiThread(new Action<string>(s => RhinoApp.WriteLine("FormShot: " + s)), status);
+                RhinoApp.InvokeOnUiThread(new Action<string>(s => RhinoApp.WriteLine("SakiViewShot: " + s)), status);
             }
             SignalRedraw();
         }
@@ -215,13 +215,13 @@ namespace FormShotRhino
         public override bool IsCompleted() => _completed || (_forCapture && _failed);
         public override int LastRenderedPass() => _samples;
         public override int HudLastRenderedPass() => _samples;
-        public override int HudMaximumPasses() => FormShotPlugIn.Options.Samples;
+        public override int HudMaximumPasses() => SakiViewShotPlugIn.Options.Samples;
         public override bool HudAllowEditMaxPasses() => false;
         public override bool HudShowMaxPasses() => true;
         public override bool HudShowPasses() => true;
         public override bool HudShowCustomStatusText() => true;
         public override string HudCustomStatusText() => IsOwner ? _status : "別のビューで使用中";
-        public override string HudProductName() => "FormShot";
+        public override string HudProductName() => "SakiViewShot";
         public override bool HudRendererLocked() => false;
         public override bool HudRendererPaused() => false;
         public override DateTime HudStartTime() => _startTime;

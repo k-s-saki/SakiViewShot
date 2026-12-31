@@ -13,9 +13,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - run: dotnet build src/Rhino/FormShot.Rhino.csproj -c Release
+      - run: dotnet build src/Rhino/SakiViewShot.csproj -c Release
       - run: dotnet build tests/E2E/E2E.csproj -c Release
       - uses: actions/upload-artifact@v4
         with:
-          name: FormShot.Rhino
+          name: SakiViewShot
           path: src/Rhino/bin/Release/net7.0-windows/

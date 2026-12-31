@@ -1,7 +1,7 @@
 // 実際に起動している FormShot に対する end-to-end テスト(Rhino は不要)。
 // FormShot を起動してから: dotnet run --project tests/E2E -- <出力フォルダ>
 using System.Collections.Concurrent;
-using FormShotRhino.Core;
+using SakiViewShot.Core;
 
 var output = Directory.CreateDirectory(args.Length > 0 ? args[0] : "e2e-out").FullName;
 var frames = new BlockingCollection<Frame>();

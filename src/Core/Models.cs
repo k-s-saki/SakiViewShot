@@ -1,6 +1,6 @@
 using System;
 
-namespace FormShotRhino.Core
+namespace SakiViewShot.Core
 {
     /// <summary>色はすべてリニア RGB。</summary>
     public sealed record MaterialSpec(

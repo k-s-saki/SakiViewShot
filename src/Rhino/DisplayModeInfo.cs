@@ -1,13 +1,13 @@
 using System;
 using Rhino.Render;
 
-namespace FormShotRhino
+namespace SakiViewShot
 {
-    public sealed class FormShotDisplayModeInfo : RealtimeDisplayModeClassInfo
+    public sealed class SakiViewShotDisplayModeInfo : RealtimeDisplayModeClassInfo
     {
-        public override string Name => "FormShot";
-        public override Guid GUID => new Guid("a1c79b88-bf54-4400-b420-1a6639d76e36");
-        public override Type RealtimeDisplayModeType => typeof(FormShotDisplayMode);
+        public override string Name => "SakiViewShot";
+        public override Guid GUID => new Guid("edf9540c-6743-47c0-921c-c1268b0aba69");
+        public override Type RealtimeDisplayModeType => typeof(SakiViewShotDisplayMode);
         public override bool DrawOpenGl => false;
     }
 }

@@ -1,11 +1,12 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading;
 
-namespace FormShotRhino.Core
+namespace SakiViewShot.Core
 {
     public sealed class SessionOptions
     {
@@ -13,6 +14,10 @@ namespace FormShotRhino.Core
         public bool Denoise { get; set; } = true;
         /// <summary>FormShot の床をモデルの最下点に合わせる。</summary>
         public bool AutoFloor { get; set; } = true;
+        /// <summary>FormShot が動いていなければ画面なしで起動する(BackendPath の指定が必要)。</summary>
+        public bool AutoStart { get; set; } = true;
+        /// <summary>formshot-engine-backend.exe の場所。</summary>
+        public string BackendPath { get; set; } = "";
     }
 
     /// <summary>
@@ -27,6 +32,7 @@ namespace FormShotRhino.Core
         private readonly Action<Frame> _onFrame;
         private readonly Action<string> _onStatus;
         private volatile bool _stop;
+        private bool _connected;
 
         private (string Source, IReadOnlyList<SceneItem> Items)? _scene;
         private CameraState _camera;
@@ -73,6 +79,12 @@ namespace FormShotRhino.Core
             while (!_stop)
             {
                 try { Serve(); }
+                catch (IOException) when (_connected && !_stop)
+                {
+                    // SVSOpenApp などで相手が入れ替わった。一度は黙って接続し直し、失敗したら知らせる
+                    _connected = false;
+                    _wake.WaitOne(2000);
+                }
                 catch (Exception e)
                 {
                     if (_stop) break;
@@ -84,7 +96,10 @@ namespace FormShotRhino.Core
 
         private void Serve()
         {
+            if (_options.AutoStart) FormShotBackend.Ensure(_options.BackendPath, _onStatus, () => _stop);
+            if (_stop) return;
             using var client = FormShotClient.Connect();
+            _connected = true;
             var planner = new SyncPlanner();
             var protocol = 1;
             string source = null;

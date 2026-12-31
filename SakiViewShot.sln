@@ -9,7 +9,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "E2E", "tests\E2E\E2E.csproj
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{3315A23E-3F97-4AD7-A670-3FF972C1F19E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FormShot.Rhino", "src\Rhino\FormShot.Rhino.csproj", "{FC2D881C-7DCE-4AA2-8078-7FBC2766C8AE}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SakiViewShot", "src\Rhino\SakiViewShot.csproj", "{FC2D881C-7DCE-4AA2-8078-7FBC2766C8AE}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

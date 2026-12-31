@@ -6,10 +6,10 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
     <TargetExt>.rhp</TargetExt>
-    <AssemblyName>FormShot.Rhino</AssemblyName>
+    <AssemblyName>SakiViewShot</AssemblyName>
     <Version>0.1.0</Version>
-    <Company>FormShot Rhino bridge</Company>
-    <Description>FormShot のパストレーサーを Rhino の表示モードとして使うプラグイン</Description>
+    <Company>Saki</Company>
+    <Description>Unofficial FormShot rendering plug-in for Rhinoceros</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="RhinoCommon" Version="8.38.26343.13001" ExcludeAssets="runtime" />

@@ -1,6 +1,6 @@
 using System;
 
-namespace FormShotRhino.Core
+namespace SakiViewShot.Core
 {
     public static class CameraMath
     {

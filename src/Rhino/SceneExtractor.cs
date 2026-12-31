@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using FormShotRhino.Core;
+using SakiViewShot.Core;
 using Rhino;
 using Rhino.DocObjects;
 using Rhino.Geometry;
 using Rhino.Render;
 
-namespace FormShotRhino
+namespace SakiViewShot
 {
     /// <summary>表示中のオブジェクトをレンダーメッシュに変換する。UI スレッドから呼ぶこと。</summary>
     internal static class SceneExtractor

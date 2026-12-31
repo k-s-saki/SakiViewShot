@@ -2,7 +2,7 @@ using System;
 using Rhino;
 using Rhino.Commands;
 
-namespace FormShotRhino
+namespace SakiViewShot
 {
     /// <summary>ドキュメントが変わるたびに Version を進める。</summary>
     internal static class DocumentWatcher

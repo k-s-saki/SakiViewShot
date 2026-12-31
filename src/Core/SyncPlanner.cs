@@ -4,7 +4,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 
-namespace FormShotRhino.Core
+namespace SakiViewShot.Core
 {
     /// <summary>前回送った内容と比較して、変わった分だけの link.sync を組み立てる。</summary>
     public sealed class SyncPlanner
