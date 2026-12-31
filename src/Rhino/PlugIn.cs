@@ -4,6 +4,8 @@ using Rhino.PlugIns;
 
 // Rhino がプラグインを識別する ID
 [assembly: Guid("da44c204-984a-49cb-8fad-c40e49f0bf63")]
+// Rhino の PlugInManager に出る組織名
+[assembly: PlugInDescription(DescriptionType.Organization, "SAKIWAI Inc.")]
 
 namespace SakiViewShot
 {
