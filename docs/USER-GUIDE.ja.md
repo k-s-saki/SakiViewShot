@@ -5,7 +5,7 @@ Unofficial FormShot rendering plug-in for Rhinoceros
 
 [English](USER-GUIDE.md) | [開発者ガイド](DEVELOPER.ja.md)
 
-Rhino 8 のビュー表示モードに **SakiViewShot** を追加する非公式プラグインです(バージョン 0.1.3)。
+Rhino 8 のビュー表示モードに **SakiViewShot** を追加する非公式プラグインです(バージョン 0.1.4)。
 レンダリングは、同じ PC で動く [FormShot](https://github.com/nodemode-dev/formshot) が行います。
 
 ## 1. 必要なもの
@@ -71,6 +71,7 @@ Rhino 8 のビュー表示モードに **SakiViewShot** を追加する非公式
 | `Output` | Linear | 色の出力。画像が白っぽい、または暗い場合に切り替えます |
 | `AutoStart` | On | FormShot が動いていなければ起動します |
 | `BackendPath` | (空) | `formshot-engine-backend.exe` の場所 |
+| `Log` | Off | 不具合の調査用のログを記録します([使い方](#ログの記録)) |
 
 ## 5. 運用上の注意
 
@@ -220,6 +221,18 @@ Rhino の地平面の設定は、自動で反映します(`SVSEnvironment` は�
 | 画像が古い・更新されない | `SVSResync` を実行してください |
 | Rhino の背景やライトの変更が反映されない | `SVSEnvironment` をもう一度実行してください |
 | 「環境を適用できません」 | コマンド欄の内容を確認し、背景や環境の画像ファイルがあるかを確かめてください |
+
+### ログの記録
+
+画面が黒くなる、Rhino が固まるなどの不具合は、ログを取っておくと原因を調べられます。
+
+1. `SVSOption` の `Log` を On にします。コマンド欄にログの場所が出ます。この設定は Rhino を終了しても残ります。
+2. 不具合が起きる操作をします。固まった場合は、30 秒ほど待ってから終了してください。
+3. `%LOCALAPPDATA%\SakiViewShot\logs` の新しい `.log` ファイルを調べます。不具合が起きた時刻も控えておくと役立ちます。
+4. 終わったら `Log` を Off に戻します。
+
+ログにはファイルやフォルダーの場所(ユーザー名を含む)が入ります。モデルの形状や画像は入りません。
+ファイルは Rhino の起動ごとに作り、古いものから削除して 20 個まで残します。
 
 FormShot の版を上げると、自動起動が動かなくなる可能性があります(公開されていない内部の指定を使っています)。
 その場合は `AutoStart` を Off にして、FormShot アプリを起動してから使ってください。

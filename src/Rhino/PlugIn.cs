@@ -25,6 +25,8 @@ namespace SakiViewShot
             LinearOutput = Settings.GetBool("linearOutput", true);
             Options.AutoStart = Settings.GetBool("autoStart", true);
             Options.BackendPath = Settings.GetString("backendPath", "");
+            Diagnostics.Start();
+            if (Settings.GetBool("log", false)) Diagnostics.Enable();
             DocumentWatcher.Start();
             return LoadReturnCode.Success;
         }

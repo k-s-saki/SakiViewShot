@@ -26,6 +26,7 @@ namespace SakiViewShot.Core
         public static void Ensure(string backendPath, Action<string> onStarting, Func<bool> cancelled)
         {
             if (IsReady()) return;
+            using var scope = Log.Scope("FormShot の起動と接続待ち");
             Locked(cancelled, () =>
             {
                 if (IsReady()) return;   // 待っている間に他の Rhino が起動した
@@ -104,6 +105,8 @@ namespace SakiViewShot.Core
             // 指定しないと FormShot.exe を開いて終了する
             info.Environment["FORMSHOT_PARENT_PID"] = Environment.ProcessId.ToString();
             var process = Process.Start(info);
+            Log.Write($"画面なしのエンジンを起動 pid={process.Id}");
+            process.ErrorDataReceived += (s, e) => { if (e.Data != null) Log.Write("エンジン: " + e.Data); };
             // 出力を読み捨てないと、パイプが詰まってエンジンが止まる
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();

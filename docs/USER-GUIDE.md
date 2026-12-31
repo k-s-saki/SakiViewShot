@@ -4,7 +4,7 @@ Unofficial FormShot rendering plug-in for Rhinoceros
 
 [日本語](USER-GUIDE.ja.md) | [Developer guide](DEVELOPER.md)
 
-An unofficial plug-in that adds a **SakiViewShot** display mode to Rhino 8 viewports (version 0.1.3).
+An unofficial plug-in that adds a **SakiViewShot** display mode to Rhino 8 viewports (version 0.1.4).
 Rendering is done by [FormShot](https://github.com/nodemode-dev/formshot) running on the same PC.
 
 Messages and prompts shown by the plug-in are in **Japanese only**. This guide quotes them with translations.
@@ -73,6 +73,7 @@ On the test PC (CPU, 128 samples) it took 25–60 seconds for sizes from 800×60
 | `Output` | Linear | Color output. Switch it if the image looks washed out or too dark |
 | `AutoStart` | On | Starts FormShot when it is not running |
 | `BackendPath` | (empty) | Location of `formshot-engine-backend.exe` |
+| `Log` | Off | Records a log for investigating problems ([how to](#logging)) |
 
 ## 5. Operating notes
 
@@ -223,6 +224,18 @@ The appearance of glass. In `SVSEnvironment`: transparent background, and photog
 | Image is stale or does not update | Run `SVSResync` |
 | Background or light changes in Rhino don't show | Run `SVSEnvironment` again |
 | 「環境を適用できません」 (cannot apply the environment) | See the command line message and check that the background or environment image files exist |
+
+### Logging
+
+For problems such as a black viewport or Rhino freezing, a log helps to find the cause.
+
+1. Set `Log` to On in `SVSOption`. The command line shows where the log is. The setting stays after Rhino closes.
+2. Do what causes the problem. If Rhino freezes, wait about 30 seconds before ending it.
+3. Look at the newest `.log` file in `%LOCALAPPDATA%\SakiViewShot\logs`. Note the time the problem happened as well.
+4. Set `Log` back to Off when done.
+
+The log contains file and folder paths (including your user name). It contains no model geometry or images.
+A file is created each time Rhino starts, and the newest 20 are kept. The messages are in Japanese.
 
 Automatic start relies on an undocumented internal setting of FormShot and may stop working with another version.
 In that case, set `AutoStart` to Off and start the FormShot app yourself before using the plug-in.

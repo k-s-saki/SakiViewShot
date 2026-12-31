@@ -31,7 +31,12 @@ namespace SakiViewShot
                 IncludeGrips = false,
             };
             foreach (var obj in doc.Objects.GetObjectList(settings))
+            {
+                // メッシュ作成などで止まったときに、どのオブジェクトかが分かるようにする
+                using var scope = Log.Enabled
+                    ? Log.Scope($"オブジェクト {obj.ObjectType} {obj.Id}", quiet: true) : null;
                 Add(doc, items, obj, Transform.Identity, "", null, metres, 0);
+            }
             return items;
         }
 

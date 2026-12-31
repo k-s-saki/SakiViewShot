@@ -22,6 +22,8 @@ namespace SakiViewShot
             var autoStart = new OptionToggle(SakiViewShotPlugIn.Options.AutoStart, "Off", "On");
             var backendPath = SakiViewShotPlugIn.Options.BackendPath;
 
+            var log = new OptionToggle(Log.Enabled, "Off", "On");
+
             var get = new GetOption();
             get.SetCommandPrompt("SakiViewShot の設定。Enter で確定");
             get.AcceptNothing(true);
@@ -30,6 +32,7 @@ namespace SakiViewShot
             get.AddOptionToggle("Output", ref gamma);
             get.AddOptionToggle("AutoStart", ref autoStart);
             var pathOption = get.AddOption("BackendPath");
+            get.AddOptionToggle("Log", ref log);
             while (get.Get() == GetResult.Option)
                 if (get.OptionIndex() == pathOption) backendPath = AskBackendPath(mode, backendPath);
             if (get.CommandResult() != Result.Success) return get.CommandResult();
@@ -44,6 +47,13 @@ namespace SakiViewShot
             PlugIn.Settings.SetInteger("samples", samples.CurrentValue);
             PlugIn.Settings.SetBool("denoise", denoise.CurrentValue);
             PlugIn.Settings.SetBool("linearOutput", gamma.CurrentValue);
+            PlugIn.Settings.SetBool("log", log.CurrentValue);
+            if (log.CurrentValue)
+            {
+                Diagnostics.Enable();
+                if (Log.Enabled) RhinoApp.WriteLine("SakiViewShot: ログを記録します: " + Log.FilePath);
+            }
+            else Log.Stop();
             SakiViewShotDisplayMode.ResyncAll();
             return Result.Success;
         }

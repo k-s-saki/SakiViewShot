@@ -97,12 +97,14 @@ namespace SakiViewShot.Core
                 catch (IOException) when (_connected && !_stop)
                 {
                     // SVSOpenApp などで相手が入れ替わった。一度は黙って接続し直し、失敗したら知らせる
+                    Log.Write("接続が切れたので、つなぎ直します");
                     _connected = false;
                     _wake.WaitOne(2000);
                 }
                 catch (Exception e)
                 {
                     if (_stop) break;
+                    Log.Write("通信スレッドの例外: " + e);
                     _onStatus(e.Message);
                     _wake.WaitOne(2000);
                 }
@@ -114,6 +116,7 @@ namespace SakiViewShot.Core
             if (_options.AutoStart) FormShotBackend.Ensure(_options.BackendPath, _onStatus, () => _stop);
             if (_stop) return;
             using var client = FormShotClient.Connect();
+            Log.Write("FormShot に接続");
             _connected = true;
             var planner = new SyncPlanner();
             var protocol = 1;
@@ -218,6 +221,7 @@ namespace SakiViewShot.Core
                     { ["width"] = width, ["height"] = height, ["samples"] = _options.Samples, ["preview"] = true });
                     size = ((int)started["width"], (int)started["height"]);
                     startedAt = DateTime.UtcNow;
+                    Log.Write($"render.start {width}x{height} → {size.Width}x{size.Height}");
                     last = (-1, -1, false);
                 }
 
@@ -227,7 +231,10 @@ namespace SakiViewShot.Core
                 if (((int)state["width"], (int)state["height"]) != size)
                 {
                     if ((DateTime.UtcNow - startedAt).TotalMilliseconds > 500)
+                    {
+                        Log.Write($"FormShot の描画サイズが違う: {(int)state["width"]}x{(int)state["height"]}。指定し直します");
                         lock (_lock) _sizeDirty = true;
+                    }
                 }
                 else if (now != last && now.Samples > 0 && applied != null)
                 {
@@ -245,6 +252,7 @@ namespace SakiViewShot.Core
             }
 
             try { client.Command("render.stop"); } catch { /* 終了処理中 */ }
+            Log.Write("通信スレッドを終了");
         }
 
         /// <summary>PNG の IHDR にある幅と高さ(ビッグエンディアン)。</summary>
@@ -347,7 +355,8 @@ namespace SakiViewShot.Core
         {
             _stop = true;
             _wake.Set();
-            if (_thread.IsAlive) _thread.Join(3000);
+            if (_thread.IsAlive && !_thread.Join(3000))
+                Log.Write("*** 通信スレッドが 3 秒以内に終わりません");
         }
     }
 }

@@ -53,6 +53,9 @@ namespace SakiViewShot.Core
         public JsonNode Call(string op, JsonObject fields = null)
         {
             var message = fields ?? new JsonObject();
+            // 返事がないまま止まったときに、どの要求かが分かるようにする(内容は記録しない)
+            using var scope = Log.Enabled
+                ? Log.Scope($"FormShot {op} {(string)message["name"]}", quiet: true) : null;
             var id = ++_id;
             message["id"] = id;
             message["token"] = _token;
@@ -68,7 +71,10 @@ namespace SakiViewShot.Core
                 if (reply["id"] == null || (int)reply["id"] != id) continue;
                 var error = reply["error"];
                 if (error != null)
+                {
+                    Log.Write($"FormShot {op} のエラー: {(string)error["code"]} {(string)error["message"]}");
                     throw new FormShotException((string)error["code"], (string)error["message"]);
+                }
                 return reply["result"];
             }
         }

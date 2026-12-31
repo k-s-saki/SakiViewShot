@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using SakiViewShot.Core;
 using Rhino;
@@ -17,6 +18,10 @@ namespace SakiViewShot
         // FormShot のドキュメントとレンダラーは 1 つなので、描画できるビューも 1 つ
         private static readonly List<SakiViewShotDisplayMode> Instances = new List<SakiViewShotDisplayMode>();
 
+        private static int _created;
+
+        private readonly int _number = ++_created;   // ログで区別するための番号
+        private string _available;                   // 最後にログに書いた IsFrameBufferAvailable の状態
         private readonly object _lock = new object();
         private RenderSession _session;
         private RenderWindow _window;
@@ -33,6 +38,7 @@ namespace SakiViewShot
         {
             var owner = Instances.Find(i => i.IsOwner);
             if (owner == null) return;
+            Log.Write(owner.Tag + "送り直し");
             owner.Release();
             owner.Activate();
         }
@@ -50,12 +56,18 @@ namespace SakiViewShot
         public override bool StartRenderer(int w, int h, RhinoDoc doc, ViewInfo view, ViewportInfo viewportInfo,
             bool forCapture, RenderWindow renderWindow)
         {
+            using var scope = Log.Scope(Tag + "StartRenderer");
+            if (Log.Enabled)
+                Log.Write($"{Tag}サイズ {w}x{h} キャプチャ={forCapture} ビュー={view.Name} 他の表示={Instances.Count} " +
+                    $"ドキュメント={doc.RuntimeSerialNumber} 読み込み中={doc.IsOpening} 初期化中={doc.IsInitializing} " +
+                    $"オブジェクト数={doc.Objects.Count} パス={doc.Path}");
             _doc = doc;
             _width = w;
             _height = h;
             _window = renderWindow;
             _forCapture = forCapture;
             _camera = CameraOf(viewportInfo);
+            Log.Write(Tag + "カメラ " + Describe(_camera));
             renderWindow.SetSize(new Size(w, h));
 
             foreach (var other in Instances) other.Release();
@@ -67,6 +79,7 @@ namespace SakiViewShot
 
         private void Activate()
         {
+            using var scope = Log.Scope(Tag + "Activate");
             _failed = false;
             _completed = false;
             _startTime = DateTime.UtcNow;
@@ -80,6 +93,7 @@ namespace SakiViewShot
         private void Release()
         {
             if (_session == null) return;
+            using var scope = Log.Scope(Tag + "Release");
             RhinoApp.Idle -= OnIdle;
             var session = _session;
             _session = null;
@@ -90,8 +104,12 @@ namespace SakiViewShot
         {
             _sceneVersion = DocumentWatcher.Version;
             _completed = false;
+            using var scope = Log.Scope(Tag + "SendScene 版=" + _sceneVersion);
             var items = SceneExtractor.Extract(_doc);
             var ground = SceneExtractor.Ground(_doc, items);
+            if (Log.Enabled)
+                Log.Write($"{Tag}パーツ {items.Count} 頂点 {items.Sum(i => i.Positions.Length / 3)} " +
+                    $"影を受ける床={ground.ShadowCatcher} 高さ={ground.Height:0.###}");
             _session.SetScene(SceneExtractor.SourceOf(_doc), items, ground);
         }
 
@@ -101,7 +119,11 @@ namespace SakiViewShot
             // ギズモ操作などで連続して変わる間は待つ
             if ((DateTime.UtcNow - DocumentWatcher.ChangedAt).TotalMilliseconds < 250) return;
             try { SendScene(); }
-            catch (Exception ex) { RhinoApp.WriteLine("SakiViewShot: " + ex.Message); }
+            catch (Exception ex)
+            {
+                Log.Write(Tag + "OnIdle: 例外 " + ex);
+                RhinoApp.WriteLine("SakiViewShot: " + ex.Message);
+            }
         }
 
         private CameraState CameraOf(ViewportInfo vp)
@@ -131,10 +153,22 @@ namespace SakiViewShot
             var stride = data.Stride;
             bitmap.UnlockBits(data);
 
+            using var scope = Log.Scope(Tag + "画像の書き込み", quiet: true);
             lock (_lock)
             {
-                if (_window == null) return;
+                if (_window == null)
+                {
+                    Log.Write(Tag + "画像を受け取ったが RenderWindow がない");
+                    return;
+                }
                 var size = _window.Size();
+                if (Log.Enabled)
+                {
+                    var brightness = Brightness(pixels);
+                    Log.Write($"{Tag}画像 {bitmap.Width}x{bitmap.Height} → {size.Width}x{size.Height} " +
+                        $"samples={frame.Samples} 完了={frame.Completed} 明るさ={brightness:0.0}" +
+                        (brightness < 2 ? " *** 真っ黒" : ""));
+                }
                 var table = Table(SakiViewShotPlugIn.LinearOutput);
                 using (var channel = _window.OpenChannel(RenderWindow.StandardChannels.RGBA))
                 {
@@ -156,6 +190,23 @@ namespace SakiViewShot
             SignalRedraw();
         }
 
+        private string Tag => $"表示#{_number} ";
+
+        /// <summary>画素を間引いた明るさの平均 (0~255)。pixels は BGRA。</summary>
+        private static double Brightness(byte[] pixels)
+        {
+            double sum = 0;
+            var count = 0;
+            for (var i = 0; i + 2 < pixels.Length; i += 4 * 97, count++)
+                sum += (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3.0;
+            return count == 0 ? 0 : sum / count;
+        }
+
+        private static string Describe(CameraState c) =>
+            $"位置=({string.Join(", ", c.Position.Select(v => v.ToString("0.###")))}) " +
+            $"注視点=({string.Join(", ", c.Target.Select(v => v.ToString("0.###")))}) " +
+            $"焦点距離={c.FocalLengthMm:0.##} 平行={c.Orthographic}";
+
         private static float[] Table(bool linear)
         {
             var table = new float[256];
@@ -172,6 +223,7 @@ namespace SakiViewShot
         {
             if (status == _status) return;
             _status = status;
+            Log.Write(Tag + "状態: " + status);
             if (status != "シーンを送信中" && status != "レンダリング中" && status != "FormShot を起動中")
             {
                 _failed = true;
@@ -182,20 +234,31 @@ namespace SakiViewShot
 
         public override bool IsFrameBufferAvailable(ViewInfo view)
         {
-            if (_frameCamera == null) return false;
+            if (_frameCamera == null) return Available(false, "画像がまだない");
             // 画像の保存では、Rhino は画像があると答えた時点で書き出すので、完成まで false を返す
-            if (_forCapture) return _completed;
-            if (!IsOwner) return true;
+            if (_forCapture) return Available(_completed, "キャプチャ");
+            if (!IsOwner) return Available(true, "別のビューで使用中");
             var camera = CameraOf(view.Viewport);
             if (!camera.NearlyEquals(_camera)) _completed = false;
             _camera = camera;
             _session.SetCamera(camera);
             // 視点操作中は false を返し、Rhino の通常描画を見せる
-            return camera.NearlyEquals(_frameCamera);
+            var same = camera.NearlyEquals(_frameCamera);
+            return Available(same, same ? "画像を表示" : "視点が画像と違う");
+        }
+
+        private bool Available(bool value, string reason)
+        {
+            if (!Log.Enabled) return value;
+            var state = $"IsFrameBufferAvailable={value} ({reason})";
+            if (state != _available) Log.Write(Tag + state);
+            _available = state;
+            return value;
         }
 
         public override bool OnRenderSizeChanged(int width, int height)
         {
+            using var scope = Log.Scope(Tag + $"OnRenderSizeChanged {width}x{height}");
             lock (_lock)
             {
                 _width = width;
@@ -210,6 +273,7 @@ namespace SakiViewShot
 
         public override void ShutdownRenderer()
         {
+            using var scope = Log.Scope(Tag + "ShutdownRenderer");
             Release();
             lock (_lock) _window = null;
             Instances.Remove(this);

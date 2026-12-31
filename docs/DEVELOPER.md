@@ -153,7 +153,22 @@ Checked with FormShot 0.37.0 and Rhino 8.38 (2026-12-31). Check again when movin
 - The image can be darker and less saturated than Cycles. Light scales were chosen by eye, and the display transform is FormShot's `neutral`. `srgb` brings dark areas closer (the plug-in does not change it).
 - Textures on the "Emission" material are not sent.
 
-## 8. Releasing
+## 8. Logging
+
+With `Log` set to On in `SVSOption`, events are written to `%LOCALAPPDATA%\SakiViewShot\logs` (`src/Core/Log.cs`, `src/Rhino/Diagnostics.cs`).
+It is Off by default. Each line is "time [thread number] message" (in Japanese); the UI thread is the number on the document lines (`ドキュメント`).
+
+| In the log | What it means |
+|---|---|
+| `開始` (begin) without `終了` (end) | Stuck inside that operation. `*** 終わりません` also appears after 5, 20 and 80 seconds |
+| `*** Rhino の画面が応答していません` | The UI thread is hung (detected outside the plug-in's code too) |
+| `画像 … 明るさ=… *** 真っ黒` | The image received from FormShot is black (`明るさ` is brightness) |
+| Bright images but a black viewport | A display problem on the Rhino side. Check changes of `IsFrameBufferAvailable` and the order of calls |
+| No `画像` (image) lines | No image arrived. Check the last `状態` (status), `render.start` and errors |
+
+Request contents (token, geometry, images) are not logged. Keep it that way when adding lines.
+
+## 9. Releasing
 
 1. Update `Version` in `src/Rhino/SakiViewShot.csproj` and the version in the user guides.
 2. On push, GitHub Actions (`.github/workflows/build.yml`) builds on Windows and uploads the
