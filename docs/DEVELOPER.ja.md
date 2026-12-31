@@ -98,7 +98,13 @@ FormShot 本体は改造しません。
 1. `src/Rhino/SakiViewShot.csproj` の `Version` と、ユーザーズガイドの版を更新します。
 2. push すると、GitHub Actions (`.github/workflows/build.yml`) が Windows でビルドし、
    Release の出力を `SakiViewShot` という artifact にします。
-3. artifact の内容と `docs/USER-GUIDE*.md` を zip にまとめて配布します。
+3. `v0.1.0` の形のタグをプッシュすると、GitHub Actions が配布用の zip(プラグインとユーザーズガイド)を付けたリリースを作ります。
+
+   ```
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+
 4. 配布する zip を、開発環境でない Rhino にインストールして確認します。
    (ドラッグ&ドロップでのインストールは、まだ確認していません。)
 

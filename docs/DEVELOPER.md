@@ -102,7 +102,13 @@ Do not modify FormShot itself.
 1. Update `Version` in `src/Rhino/SakiViewShot.csproj` and the version in the user guides.
 2. On push, GitHub Actions (`.github/workflows/build.yml`) builds on Windows and uploads the
    Release output as the `SakiViewShot` artifact.
-3. Zip the artifact contents together with `docs/USER-GUIDE*.md`.
+3. Push a tag like `v0.1.0`. GitHub Actions creates a release with a zip containing the plug-in and the user guides.
+
+   ```
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+
 4. Install the zip on a Rhino that is not set up for development and check it.
    (Drag-and-drop installation has not been verified yet.)
 
