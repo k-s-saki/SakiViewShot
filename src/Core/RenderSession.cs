@@ -1,0 +1,227 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Nodes;
+using System.Threading;
+
+namespace FormShotRhino.Core
+{
+    public sealed class SessionOptions
+    {
+        public int Samples { get; set; } = 128;
+        public bool Denoise { get; set; } = true;
+        /// <summary>FormShot の床をモデルの最下点に合わせる。</summary>
+        public bool AutoFloor { get; set; } = true;
+    }
+
+    /// <summary>
+    /// 1 本のワーカースレッドで FormShot と通信する。公開メソッドは呼び出し側をブロックしない。
+    /// </summary>
+    public sealed class RenderSession : IDisposable
+    {
+        private readonly object _lock = new();
+        private readonly AutoResetEvent _wake = new(false);
+        private readonly Thread _thread;
+        private readonly SessionOptions _options;
+        private readonly Action<Frame> _onFrame;
+        private readonly Action<string> _onStatus;
+        private volatile bool _stop;
+
+        private (string Source, IReadOnlyList<SceneItem> Items)? _scene;
+        private CameraState _camera;
+        private int _width, _height;
+        private bool _sceneDirty, _cameraDirty, _sizeDirty;
+
+        public RenderSession(SessionOptions options, int width, int height, Action<Frame> onFrame, Action<string> onStatus)
+        {
+            _options = options;
+            _width = width;
+            _height = height;
+            _onFrame = onFrame;
+            _onStatus = onStatus;
+            _thread = new Thread(Run) { IsBackground = true, Name = "FormShot session" };
+        }
+
+        public void Start() => _thread.Start();
+
+        public void SetScene(string source, IReadOnlyList<SceneItem> items)
+        {
+            lock (_lock) { _scene = (source, items); _sceneDirty = true; }
+            _wake.Set();
+        }
+
+        public void SetCamera(CameraState camera)
+        {
+            lock (_lock)
+            {
+                if (camera.NearlyEquals(_camera)) return;
+                _camera = camera;
+                _cameraDirty = true;
+            }
+            _wake.Set();
+        }
+
+        public void Resize(int width, int height)
+        {
+            lock (_lock) { _width = width; _height = height; _sizeDirty = true; }
+            _wake.Set();
+        }
+
+        private void Run()
+        {
+            while (!_stop)
+            {
+                try { Serve(); }
+                catch (Exception e)
+                {
+                    if (_stop) break;
+                    _onStatus(e.Message);
+                    _wake.WaitOne(2000);
+                }
+            }
+        }
+
+        private void Serve()
+        {
+            using var client = FormShotClient.Connect();
+            var planner = new SyncPlanner();
+            var protocol = 1;
+            string source = null;
+            CameraState applied = null;
+            (long Job, int Samples, bool Done) last = (-1, -1, false);
+            lock (_lock) { _sizeDirty = true; _sceneDirty = _scene != null; _cameraDirty = _camera != null; }
+
+            while (!_stop)
+            {
+                (string Source, IReadOnlyList<SceneItem> Items)? scene = null;
+                CameraState camera = null;
+                int width, height;
+                bool resize;
+                lock (_lock)
+                {
+                    if (_sceneDirty) scene = _scene;
+                    if (_cameraDirty) camera = _camera;
+                    width = _width;
+                    height = _height;
+                    resize = _sizeDirty;
+                    _sceneDirty = _cameraDirty = _sizeDirty = false;
+                }
+
+                if (scene is { } s)
+                {
+                    _onStatus("シーンを送信中");
+                    if (source != s.Source)
+                    {
+                        source = s.Source;
+                        planner.Reset();
+                        var hello = client.Call("link.hello", new JsonObject
+                        { ["source"] = source, ["client"] = "Rhino", ["protocol"] = 2 });
+                        protocol = (int?)hello["protocol"] ?? 1;
+                        HideOtherRhinoLinks(client, planner, source);
+                    }
+                    else if (planner.HasSent)
+                    {
+                        // FormShot で New / Open された場合はグループが無くなるので全部送り直す
+                        var status = client.Call("link.status", new JsonObject { ["source"] = source });
+                        if (!(status["links"] as JsonArray).Any(l => l["group"] != null))
+                        {
+                            planner.Reset();
+                            lock (_lock) camera = _camera;   // 新しいドキュメントはカメラも初期値
+                            resize = true;
+                        }
+                    }
+                    Sync(client, planner, source, s.Items, protocol >= 2);
+                }
+
+                if (camera != null)
+                {
+                    Apply(client, camera);
+                    applied = camera;
+                    last = (-1, -1, false);
+                }
+
+                if (resize)
+                {
+                    client.Command("render.start", new JsonObject
+                    { ["width"] = width, ["height"] = height, ["samples"] = _options.Samples, ["preview"] = true });
+                    last = (-1, -1, false);
+                }
+
+                var state = client.Command("render.status");
+                var now = (Job: (long)state["job"], Samples: (int)state["samples"], Done: (string)state["state"] == "converged");
+                if (now != last && now.Samples > 0 && applied != null)
+                {
+                    var reply = client.Command("render.frame",
+                        new JsonObject { ["denoise"] = now.Done && _options.Denoise });
+                    var png = (string)reply["png_base64"];
+                    if (png != null)
+                    {
+                        _onFrame(new Frame(Convert.FromBase64String(png), (int)reply["samples"], now.Done, applied));
+                        last = now;
+                    }
+                }
+                _wake.WaitOne(now.Done ? 250 : 60);
+            }
+
+            try { client.Command("render.stop"); } catch { /* 終了処理中 */ }
+        }
+
+        private static void HideOtherRhinoLinks(FormShotClient client, SyncPlanner planner, string source)
+        {
+            var status = client.Call("link.status");
+            foreach (var link in (status["links"] as JsonArray).ToList())
+            {
+                var other = (string)link["source"];
+                if (other == source || !other.StartsWith("rhino:", StringComparison.Ordinal)) continue;
+                client.Call("link.sync", new JsonObject
+                { ["source"] = other, ["txn"] = planner.NextTxn(), ["complete"] = true, ["upserts"] = new JsonArray() });
+            }
+        }
+
+        private void Sync(FormShotClient client, SyncPlanner planner, string source,
+            IReadOnlyList<SceneItem> items, bool clientMaterials)
+        {
+            var plan = planner.Build(source, items, clientMaterials);
+            foreach (var warning in plan.Warnings) _onStatus(warning);
+            foreach (var request in plan.Requests) client.Call("link.sync", request);
+            planner.Commit(plan);
+
+            if (_options.AutoFloor && plan.Requests.Count > 0 && items.Count > 0)
+            {
+                var floor = float.MaxValue;
+                foreach (var item in items)
+                    for (var i = 1; i < item.Positions.Length; i += 3)
+                        floor = Math.Min(floor, item.Positions[i]);
+                client.Command("ground.set", new JsonObject { ["height"] = (double)floor });
+            }
+            _onStatus("レンダリング中");
+        }
+
+        private static void Apply(FormShotClient client, CameraState c)
+        {
+            static JsonArray V(double[] v) => new(v[0], v[1], v[2]);
+            var index = (int)client.Command("camera.get")["index"];
+            var values = new JsonObject
+            {
+                ["position"] = V(c.Position),
+                ["target"] = V(c.Target),
+                ["up"] = V(c.Up),
+                ["sensor_width_mm"] = CameraState.SensorWidthMm,
+                ["focal_length_mm"] = c.FocalLengthMm,
+                ["projection"] = c.Orthographic ? "orthographic"
+                    : Math.Abs(c.ShiftX) > 1e-6 || Math.Abs(c.ShiftY) > 1e-6 ? "shifted_perspective" : "perspective",
+                ["shift_x"] = c.ShiftX,
+                ["shift_y"] = c.ShiftY,
+            };
+            if (c.Orthographic) values["ortho_height"] = c.OrthoHeight;
+            client.Command("camera.set", new JsonObject { ["index"] = index, ["values"] = values });
+        }
+
+        public void Dispose()
+        {
+            _stop = true;
+            _wake.Set();
+            if (_thread.IsAlive) _thread.Join(3000);
+        }
+    }
+}

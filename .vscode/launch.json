@@ -1,0 +1,32 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Rhino 8 (plug-in debug)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "C:/Program Files/Rhino 8/System/Rhino.exe",
+      "args": ["/netcore", "/nosplash"],
+      "cwd": "${workspaceFolder}",
+      "env": { "RHINO_PACKAGE_DIRS": "${workspaceFolder}/src/Rhino/bin/Debug/" },
+      "stopAtEntry": false
+    },
+    {
+      "name": "Attach to Rhino",
+      "type": "coreclr",
+      "request": "attach",
+      "processName": "Rhino.exe"
+    },
+    {
+      "name": "E2E test (FormShot must be running)",
+      "type": "coreclr",
+      "request": "launch",
+      "program": "${workspaceFolder}/tests/E2E/bin/Debug/net8.0/E2E.dll",
+      "args": ["${workspaceFolder}/out"],
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "build e2e",
+      "console": "integratedTerminal"
+    }
+  ]
+}
