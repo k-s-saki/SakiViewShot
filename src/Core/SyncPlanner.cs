@@ -117,12 +117,21 @@ namespace FormShotRhino.Core
                 ["opacity"] = Unit(m.Opacity),
                 ["emission"] = new JsonArray(Math.Max(0, m.EmissionR), Math.Max(0, m.EmissionG), Math.Max(0, m.EmissionB)),
             };
-            if (m.Glass && protocol2)
+            if (!protocol2) return json;
+            var surface = new JsonObject();
+            if (m.Glass)
             {
                 json["type"] = "glass";
                 json["opacity"] = 1.0;
-                json["surface"] = new JsonObject { ["specular_ior"] = Math.Clamp(m.Ior, 1.0, 3.0) };
+                surface["specular_ior"] = Math.Clamp(m.Ior, 1.0, 3.0);
             }
+            if (m.Coat > 0)
+            {
+                // クリアコート(自動車の塗装など)
+                surface["coat_weight"] = Unit(m.Coat);
+                surface["coat_roughness"] = Unit(m.CoatRoughness);
+            }
+            if (surface.Count > 0) json["surface"] = surface;
             return json;
         }
 

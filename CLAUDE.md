@@ -12,11 +12,17 @@ Rhino 8 のビュー表示モード「FormShot」を追加するプラグイン(
 ## 現状 (2026-12-31)
 - GitHub Actions (Windows) のビルドはエラー 0、警告 0
 - Core は Linux 上の FormShot 0.37.0 (CPU) で E2E テスト済み。RhinoCommon の版を上げる前後で Core のコードは同じ
-- **Rhino 上では一度も実行していない。** VSCode の F5 デバッグ設定も未確認
-- FormShot のリリース版 0.16.1 は未確認
+- Rhino 8.38 (.NET 10.0.16) で読み込み確認済み。`launch.json` と同じ引数と `RHINO_PACKAGE_DIRS` で起動し、表示モード FormShot と 2 コマンドが登録される。FormShot 未起動時は HUD とコマンド欄に理由が出る。F5 操作そのものは未確認
+- 2026-12-31: FormShot 0.37.0 の Windows portable 版 (CPU) で、Rhino の F5 起動、画像の表示、視点操作を確認。scripting channel は使える
+- `ground.set` の引数は `{"values": {...}}`(修正済み)。引数の形式は起動中の FormShot の `catalogue` op で確認できる
+- `Output` は Linear が正しい(sRGB はガンマが二重になる)。既定値を Linear にした
+- FormShot 側が別のサイズ(1083x609 など)で描画を始め直すことがあり、球が潰れた。サイズを指定し直す対策を入れ、Rhino で確認した(視点回転、FormShotResync、ビュー最大化で球は丸いまま)
+- PBR のクリアコートを送る(赤の塗装の球で確認)
+- `ViewCaptureToFile` は保存時に完成まで `IsFrameBufferAvailable` を false にして解決(128 サンプルで 40〜60 秒。ビューのサイズと 800x600 で確認)
+- Claude から確認する方法: `RHINO_PACKAGE_DIRS` を指定して Rhino を `/runscript="-_RunPythonScript x.py"` で起動し、Idle イベントで操作する。py は `# -*- coding: utf-8 -*-` が必要。PBR マテリアルは `RenderContentType.NewContentFromTypeId` で作る(`CreateBasicMaterial` は PBR が失われる)
 
 ## 次にやること
-1. F5 でプラグインが読み込まれ、表示モードに FormShot が出るか(`.vscode/launch.json` の `RHINO_PACKAGE_DIRS` が効くか)
+1. FormShot を用意して起動し、`%USERPROFILE%\.formshot\scripting.json` ができるか確認する
 2. ビューに画像が出るか、視点操作後に切り替わるか
 3. ガンマの確認(`FormShotOptions` の `Output`: sRGB / Linear)
 4. `ViewCaptureToFile`、2 ビュー切り替え、単位の違うモデル、ブロックの確認

@@ -171,7 +171,9 @@ namespace FormShotRhino
         public override bool IsFrameBufferAvailable(ViewInfo view)
         {
             if (_frameCamera == null) return false;
-            if (!IsOwner || _forCapture) return true;
+            // 画像の保存では、Rhino は画像があると答えた時点で書き出すので、完成まで false を返す
+            if (_forCapture) return _completed;
+            if (!IsOwner) return true;
             var camera = CameraOf(view.Viewport);
             if (!camera.NearlyEquals(_camera)) _completed = false;
             _camera = camera;

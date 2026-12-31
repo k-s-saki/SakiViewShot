@@ -58,7 +58,7 @@ push するたびに GitHub Actions (`.github/workflows/build.yml`) が Windows 
 - ライティング、背景、材質の作り込みは FormShot の画面(ブラウザで http://127.0.0.1:8300)で行います。
   画面を開くときは、FormShot 側の表示を Solid にしてください(レンダラーは 1 つで、取り合いになります)。
 - 画面が不要なら `formshot.bat serve --headless` で起動できます。
-- 色が白っぽい、または暗い場合は `FormShotOptions` の `Output` を `Linear` に切り替えてください。
+- 色が白っぽい、または暗い場合は `FormShotOptions` の `Output` を切り替えてください(既定は `Linear`)。
 
 ## 仕組みと制限
 

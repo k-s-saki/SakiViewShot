@@ -21,7 +21,7 @@ namespace FormShotRhino
             Options.Samples = Settings.GetInteger("samples", 128);
             Options.Denoise = Settings.GetBool("denoise", true);
             Options.AutoFloor = Settings.GetBool("autoFloor", true);
-            LinearOutput = Settings.GetBool("linearOutput", false);
+            LinearOutput = Settings.GetBool("linearOutput", true);
             DocumentWatcher.Start();
             return LoadReturnCode.Success;
         }

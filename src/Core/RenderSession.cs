@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
@@ -89,6 +90,9 @@ namespace FormShotRhino.Core
             string source = null;
             CameraState applied = null;
             (long Job, int Samples, bool Done) last = (-1, -1, false);
+            // render.start に FormShot が返したサイズと、その時刻
+            (int Width, int Height) size = (0, 0);
+            var startedAt = DateTime.MinValue;
             lock (_lock) { _sizeDirty = true; _sceneDirty = _scene != null; _cameraDirty = _camera != null; }
 
             while (!_stop)
@@ -142,21 +146,30 @@ namespace FormShotRhino.Core
 
                 if (resize)
                 {
-                    client.Command("render.start", new JsonObject
+                    var started = client.Command("render.start", new JsonObject
                     { ["width"] = width, ["height"] = height, ["samples"] = _options.Samples, ["preview"] = true });
+                    size = ((int)started["width"], (int)started["height"]);
+                    startedAt = DateTime.UtcNow;
                     last = (-1, -1, false);
                 }
 
                 var state = client.Command("render.status");
                 var now = (Job: (long)state["job"], Samples: (int)state["samples"], Done: (string)state["state"] == "converged");
-                if (now != last && now.Samples > 0 && applied != null)
+                // FormShot 側が別のサイズで描画を始め直すことがある。その画像は縦横比が崩れるので、指定し直す
+                if (((int)state["width"], (int)state["height"]) != size)
+                {
+                    if ((DateTime.UtcNow - startedAt).TotalMilliseconds > 500)
+                        lock (_lock) _sizeDirty = true;
+                }
+                else if (now != last && now.Samples > 0 && applied != null)
                 {
                     var reply = client.Command("render.frame",
                         new JsonObject { ["denoise"] = now.Done && _options.Denoise });
-                    var png = (string)reply["png_base64"];
-                    if (png != null)
+                    var png = reply["png_base64"] is { } data ? Convert.FromBase64String((string)data) : null;
+                    // 状態の確認後に始め直された場合に備えて、画像そのもののサイズも見る
+                    if (png != null && PngSize(png) == size)
                     {
-                        _onFrame(new Frame(Convert.FromBase64String(png), (int)reply["samples"], now.Done, applied));
+                        _onFrame(new Frame(png, (int)reply["samples"], now.Done, applied));
                         last = now;
                     }
                 }
@@ -165,6 +178,10 @@ namespace FormShotRhino.Core
 
             try { client.Command("render.stop"); } catch { /* 終了処理中 */ }
         }
+
+        /// <summary>PNG の IHDR にある幅と高さ(ビッグエンディアン)。</summary>
+        private static (int Width, int Height) PngSize(byte[] png) =>
+            (BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16)), BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20)));
 
         private static void HideOtherRhinoLinks(FormShotClient client, SyncPlanner planner, string source)
         {
@@ -192,7 +209,8 @@ namespace FormShotRhino.Core
                 foreach (var item in items)
                     for (var i = 1; i < item.Positions.Length; i += 3)
                         floor = Math.Min(floor, item.Positions[i]);
-                client.Command("ground.set", new JsonObject { ["height"] = (double)floor });
+                client.Command("ground.set",
+                    new JsonObject { ["values"] = new JsonObject { ["height"] = (double)floor } });
             }
             _onStatus("レンダリング中");
         }

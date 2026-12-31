@@ -133,7 +133,8 @@ namespace FormShotRhino
                 return new MaterialSpec(name, Linear(c.R), Linear(c.G), Linear(c.B),
                     pbr.Metallic, pbr.Roughness, pbr.Opacity,
                     Linear(e.R), Linear(e.G), Linear(e.B),
-                    pbr.Opacity < 0.5, pbr.OpacityIOR);
+                    pbr.Opacity < 0.5, pbr.OpacityIOR,
+                    pbr.Clearcoat, pbr.ClearcoatRoughness);
             }
 
             Color d = m.DiffuseColor;

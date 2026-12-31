@@ -7,7 +7,8 @@ namespace FormShotRhino.Core
         string Name, double R, double G, double B,
         double Metallic, double Roughness, double Opacity,
         double EmissionR, double EmissionG, double EmissionB,
-        bool Glass, double Ior);
+        bool Glass, double Ior,
+        double Coat = 0, double CoatRoughness = 0);
 
     /// <summary>頂点はワールド座標、FormShot の座標系(メートル、Y アップ)。</summary>
     public sealed record SceneItem(
