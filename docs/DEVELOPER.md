@@ -112,7 +112,4 @@ Do not modify FormShot itself.
 4. Install the zip on a Rhino that is not set up for development and check it.
    (Drag-and-drop installation has not been verified yet.)
 
-Decide these two points before distributing publicly:
-
-- The license (there is no `LICENSE` file yet)
-- The name (no permission has been obtained to use the "FormShot" name; FormShot itself is Apache-2.0)
+The license is MIT (`LICENSE`, `CONTRIBUTING.md`). No permission has been obtained to use the "FormShot" name, so it is not used in the product name.

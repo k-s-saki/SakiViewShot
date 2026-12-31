@@ -21,8 +21,10 @@ Testing was done with CPU rendering. GPU rendering has not been tested.
 
 ## 2. Installation
 
+Follow the same steps on every PC.
+
 1. Extract the FormShot portable zip anywhere you like.
-2. Extract the plug-in zip to a folder you will not move. Keep `SakiViewShot.rhp` together with the files next to it.
+2. Download `SakiViewShot-<version>.zip` from [Releases](https://github.com/k-s-saki/SakiViewShot/releases) and extract it to a folder you will not move. Keep `SakiViewShot.rhp` together with the files next to it.
    For a downloaded zip, first open its file properties and tick "Unblock" if the option is there.
 3. Drag `SakiViewShot.rhp` onto the Rhino window, then restart Rhino.
 4. Run `SVSOption` in Rhino and use `BackendPath` to select `formshot-engine-backend.exe`

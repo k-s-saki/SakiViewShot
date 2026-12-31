@@ -20,8 +20,10 @@ Rhino 8 のビュー表示モードに **SakiViewShot** を追加する非公式
 
 ## 2. インストール
 
+別の PC に導入する場合も、同じ手順です。
+
 1. FormShot の portable zip を展開します(場所は自由です)。
-2. プラグインの zip を、移動しない場所に展開します。`SakiViewShot.rhp` と同じフォルダーのファイルは、まとめて置いてください。
+2. [Releases](https://github.com/k-s-saki/SakiViewShot/releases) から `SakiViewShot-<版>.zip` をダウンロードし、移動しない場所に展開します。`SakiViewShot.rhp` と同じフォルダーのファイルは、まとめて置いてください。
    ダウンロードした zip は、展開する前にファイルのプロパティで「許可する(ブロックの解除)」を確認してください。
 3. `SakiViewShot.rhp` を Rhino のウィンドウにドラッグ&ドロップし、Rhino を再起動します。
 4. Rhino で `SVSOption` を実行し、`BackendPath` で、FormShot のフォルダーにある

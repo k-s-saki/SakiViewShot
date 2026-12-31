@@ -36,4 +36,4 @@ Rhino 8 のビュー表示モード「SakiViewShot」を追加するプラグイ
 - FormShot で New するとカメラも初期化されるので、再送信時にカメラも送り直す
 - 未対応: テクスチャ、Rhino のライトと環境、面ごとのマテリアル、クリッピング平面、表示色
 - 名称は SakiViewShot(2026-12-31 に RhinoFormShot から変更)。「FormShot」は接続先の製品を指すときだけ使う。GitHub のリポジトリも k-s-saki/SakiViewShot に変更済み
-- 配布や販売の前に LICENSE を決める
+- ライセンスは MIT、著作権者は SAKIWAI Inc.。次のリリースから zip に含める

@@ -13,4 +13,11 @@ Adds a **SakiViewShot** display mode to Rhino 8 (Windows) viewports, rendered by
 | 使い方 / Using it | [ユーザーズガイド](docs/USER-GUIDE.ja.md) | [User guide](docs/USER-GUIDE.md) |
 | 開発 / Developing | [開発者ガイド](docs/DEVELOPER.ja.md) | [Developer guide](docs/DEVELOPER.md) |
 
+## License / ライセンス
+
+[MIT](LICENSE). FormShot は別のソフトウェアで、独自のライセンス(Apache-2.0)に従います。
+FormShot is separate software under its own license (Apache-2.0).
+
+Contributions are welcome: [CONTRIBUTING.md](CONTRIBUTING.md)
+
 Rhinoceros is a registered trademark of Robert McNeel & Associates.

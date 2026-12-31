@@ -27,5 +27,5 @@ jobs:
         run: |
           $zip = "SakiViewShot-$($env:GITHUB_REF_NAME.TrimStart('v')).zip"
           $out = "src/Rhino/bin/Release/net7.0-windows"
-          Compress-Archive -DestinationPath $zip -Path "$out/SakiViewShot.rhp", "$out/SakiViewShot.deps.json", "$out/SakiViewShot.runtimeconfig.json", docs/USER-GUIDE.md, docs/USER-GUIDE.ja.md
+          Compress-Archive -DestinationPath $zip -Path "$out/SakiViewShot.rhp", "$out/SakiViewShot.deps.json", "$out/SakiViewShot.runtimeconfig.json", docs/USER-GUIDE.md, docs/USER-GUIDE.ja.md, LICENSE
           gh release create $env:GITHUB_REF_NAME $zip --title "SakiViewShot $env:GITHUB_REF_NAME" --notes "Unofficial FormShot rendering plug-in for Rhinoceros. 導入方法は zip 内の USER-GUIDE.ja.md / See USER-GUIDE.md in the zip."
