@@ -12,7 +12,7 @@ Rhino 8 のビュー表示モード「SakiViewShot」を追加するプラグイ
 ## 現状 (2026-12-31)
 - GitHub Actions (Windows) のビルドはエラー 0、警告 0
 - Core は Linux 上の FormShot 0.37.0 (CPU) で E2E テスト済み。RhinoCommon の版を上げる前後で Core のコードは同じ
-- Rhino 8.38 (.NET 10.0.16) で読み込み確認済み。`launch.json` と同じ引数と `RHINO_PACKAGE_DIRS` で起動し、表示モード SakiViewShot と 2 コマンドが登録される。FormShot 未起動時は HUD とコマンド欄に理由が出る。F5 操作そのものは未確認
+- Rhino 8.38 (.NET 10.0.16) で読み込み確認済み。`launch.json` と同じ引数と `RHINO_PACKAGE_DIRS` で起動し、表示モード SakiViewShot と 2 コマンド(現在は 3 コマンド)が登録される。FormShot 未起動時は HUD とコマンド欄に理由が出る。F5 操作そのものは未確認
 - 2026-12-31: FormShot 0.37.0 の Windows portable 版 (CPU) で、Rhino の F5 起動、画像の表示、視点操作を確認。scripting channel は使える
 - `ground.set` の引数は `{"values": {...}}`(修正済み)。引数の形式は起動中の FormShot の `catalogue` op で確認できる
 - `Output` は Linear が正しい(sRGB はガンマが二重になる)。既定値を Linear にした
@@ -35,5 +35,5 @@ Rhino 8 のビュー表示モード「SakiViewShot」を追加するプラグイ
 - FormShot はパーツに最初に割り当てたマテリアルを保持するため、同期キーにマテリアル ID を含めている
 - FormShot で New するとカメラも初期化されるので、再送信時にカメラも送り直す
 - 未対応: テクスチャ、Rhino のライトと環境、面ごとのマテリアル、クリッピング平面、表示色
-- 名称は SakiViewShot(2026-12-31 に RhinoFormShot から変更)。「FormShot」は接続先の製品を指すときだけ使う。GitHub のリポジトリ名は後日変更
+- 名称は SakiViewShot(2026-12-31 に RhinoFormShot から変更)。「FormShot」は接続先の製品を指すときだけ使う。GitHub のリポジトリも k-s-saki/SakiViewShot に変更済み
 - 配布や販売の前に LICENSE を決める

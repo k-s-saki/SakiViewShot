@@ -36,8 +36,8 @@ Main classes:
 ## 3. Building
 
 ```
-git clone https://github.com/k-s-saki/RhinoFormShot
-cd RhinoFormShot
+git clone https://github.com/k-s-saki/SakiViewShot
+cd SakiViewShot
 dotnet build src/Rhino -c Release
 ```
 
