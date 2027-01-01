@@ -3,7 +3,7 @@
 Unofficial FormShot rendering plug-in for Rhinoceros
 
 Rhino 8 (Windows) のビュー表示モードに **SakiViewShot** を追加します。レンダリングはローカルで動く
-[FormShot](https://github.com/nodemode-dev/formshot) が行います。
+[FormShot](https://github.com/nodemode-dev/formshot) が行います。 FormShot 0.37.0 で確認
 
 <img width="1322" height="681" alt="image" src="https://github.com/user-attachments/assets/8711052f-1ec7-4c48-8ea2-0fb959f5c0fe" />
 
